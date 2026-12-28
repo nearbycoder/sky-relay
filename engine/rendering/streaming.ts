@@ -86,6 +86,15 @@ class Chunk {
     stage.add(this.root)
     this.root.add(this.far)
     distant(this.far, lib, span)
+    if (span.r.sector === 2 && lane(span.id) !== 1) {
+      // A pair of trees marks the Canopy station from either direction.
+      // Draw them with the next district's foliage material on approach,
+      // before the first shadowed forest is needed at the landing itself.
+      const verge = new Batch(lib)
+      verge.put('pine', -4.87, -0.47, 0.55, 2.65, 2.95, 2.65)
+      verge.put('pine', 4.91, -0.47, -0.36, 2.13, 2.4, 2.13)
+      verge.bake(this.root)
+    }
   }
   warm(g: Session) {
     if (this.near) return

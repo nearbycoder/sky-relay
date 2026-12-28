@@ -214,7 +214,9 @@ export class Fleet {
     if (this.route) this.route.visible = show
     const l = g.state.lines[this.id]
     if (!l) return
-    if (span.row !== 0 && t - this.lastFar < 0.083) return
+    const eye = cam.position.z - span.offset[2]
+    const gap = Math.max(0, eye, span.r.blocks[span.r.finish].at[2] - eye)
+    if (span.row !== 0 && gap > 25 && t - this.lastFar < 0.083) return
     this.lastFar = t
     const obj = this.matrix
     const density = densityFor(l)
@@ -234,8 +236,17 @@ export class Fleet {
         const slot = j === selected ? 0 : j
         const unit = target && j === 0 ? target.index : Math.ceil((slot * total) / count)
         courierPose(g.core, group, unit, total, density, t, obj)
+        const tracked = target && j === 0
+        if (!tracked) {
+          const scale = this.lib.sight.traffic(obj.position, span.offset)
+          if (scale < 0.035) continue
+          if (scale < 1) {
+            obj.scale.multiplyScalar(scale)
+            obj.updateMatrix()
+          }
+        }
         if (
-          (target && j === 0) ||
+          tracked ||
           (span.row === 0 &&
             a < near.instanceMatrix.count &&
             obj.position.distanceToSquared(cam.position) < 340)

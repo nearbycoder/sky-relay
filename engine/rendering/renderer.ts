@@ -366,8 +366,9 @@ export class Viewport {
     }
     this.sky.tick(this.camera)
     this.land.tick(t, paused ? 0 : dt, !!g.line)
-    this.world.tick(g, t, paused ? 0 : dt, this.camera, this.network || this.options.trails, this.freeCamera)
     this.chest.set(pos[0], pos[1] + 1.12, pos[2])
+    this.lib.sight.aim(this.camera, this.chest)
+    this.world.tick(g, t, paused ? 0 : dt, this.camera, this.network || this.options.trails, this.freeCamera)
     this.lib.sight.resolve(this.stage, this.camera, this.chest, this.freeCamera && !this.world.inspection)
     this.fx.tick(t)
     this.lights.render(this.options.quality)

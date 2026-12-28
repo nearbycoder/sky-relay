@@ -15,7 +15,7 @@ import {
   unitPanel,
   radial,
   billboard,
-  canvasMap,
+  stamp,
 } from './art'
 import { base } from '../../worlds/topology'
 import { type Climate } from '../../worlds/climate'
@@ -86,7 +86,11 @@ export class Landscape {
     const avoid = (x: number, z: number, d: number) =>
       coords.some((p) => Math.hypot(x - p[0], z - p[2]) < d + 9.2)
     const far = r.blocks[r.finish].at[2]
-    const water = canvasMap(128, 256, (c) => {
+    // Preserve the original island and flower seeding independently of
+    // whether this renderer has already uploaded the waterfall texture.
+    for (let i = 0; i < 72 * 5; i++) rng()
+    const water = stamp('waterfall', 128, 256, (c) => {
+      const rng = random(1187)
       c.fillStyle = '#69cee9'
       c.fillRect(0, 0, 128, 256)
       for (let i = 0; i < 72; i++) {

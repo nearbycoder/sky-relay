@@ -179,7 +179,9 @@ export class Batch {
     // unmatched buffer stays on the previous parent for ordinary disposal.
     const available = buffers?.splice(0).sort((a, b) => a.instanceMatrix.count - b.instanceMatrix.count)
     for (const { g, list, color, lit, shadow } of this.groups.values()) {
-      const tree = g === this.lib.geometry('pine') || g === this.lib.geometry('pine_far')
+      // Reserve light transmission for foreground foliage. Distant pines
+      // share the ordinary diffuse shader with the other island props.
+      const tree = g === this.lib.geometry('pine')
       const vc = !!g.getAttribute('color'),
         key = lit + ':' + vc + ':' + tree
       let m = materials.get(key)

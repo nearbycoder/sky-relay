@@ -30,6 +30,42 @@ export class Sightline {
   private bounds = new T.Box3()
   private cast = new T.Raycaster()
   private hits: T.Intersection[] = []
+  private lens = new T.Vector3()
+  private axis = new T.Vector3()
+  private distance = 0
+  private sight = new T.Vector3()
+
+  // Couriers are decorative representatives. Give them a soft cutaway
+  // through the near plane, across the pilot and just above the landing.
+  // Keep these measurements in the rebased world, even on a return arc
+  // that belongs to the previous district.
+  aim(cam: T.Camera, at: T.Vector3) {
+    this.lens.copy(cam.position)
+    this.axis.set(0, 0, -1).applyQuaternion(cam.quaternion)
+    this.sight.subVectors(at, cam.position)
+    this.distance = this.sight.length()
+    this.sight.normalize()
+  }
+  traffic(position: T.Vector3, offset: readonly number[]) {
+    const x = position.x + offset[0] - this.lens.x,
+      y = position.y + offset[1] - this.lens.y,
+      z = position.z + offset[2] - this.lens.z
+    const r2 = x * x + y * y + z * z
+    const safe = this.distance + 4.7
+    if (r2 >= safe * safe) return 1
+    if (r2 <= 7.84) return 0
+    const along = Math.max(0, Math.min(this.distance, x * this.sight.x + y * this.sight.y + z * this.sight.z))
+    const body = r2 - along * (2 * (x * this.sight.x + y * this.sight.y + z * this.sight.z) - along)
+    const centre = Math.max(
+      0,
+      Math.min(this.distance + 2.6, x * this.axis.x + y * this.axis.y + z * this.axis.z),
+    )
+    const gaze = r2 - centre * (2 * (x * this.axis.x + y * this.axis.y + z * this.axis.z) - centre)
+    // Ease into the cutaway. An abrupt toggle is distracting when many
+    // couriers are returning together or the user is turning the camera.
+    const t = Math.min((r2 - 7.84) / 16, (body - 0.26) / 1.84, (gaze - 0.53) / 2.5)
+    return t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t)
+  }
   track(parent: T.Object3D, mesh: T.InstancedMesh, matrices: T.Matrix4[]) {
     const geo = mesh.geometry
     if (!geo.boundingBox) geo.computeBoundingBox()
