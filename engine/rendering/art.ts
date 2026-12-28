@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { SurfaceLibrary,enamel,translucent } from './light'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import {type Vec,random} from '../core'
 
@@ -33,10 +34,11 @@ export const shaft=new T.CylinderGeometry(0.43,0.5,1,9,1)
 export const disc=new T.CylinderGeometry(0.5,0.5,1,42)
 export class Library{
  models=new Map<string,T.BufferGeometry>()
- skin=solid(0xffffff,{vertexColors:true,roughness:0.52,metalness:0.035})
+ skin=enamel()
+ surface!:SurfaceLibrary
  static async load(){
   const lib=new Library()
-  const gltf=await new GLTFLoader().loadAsync(import.meta.env.BASE_URL+'models/relay.glb')
+  const [gltf,surface]=await Promise.all([new GLTFLoader().loadAsync(import.meta.env.BASE_URL+'models/relay.glb'),SurfaceLibrary.load()]);lib.surface=surface
   gltf.scene.traverse(obj=>{
    if(obj instanceof T.Mesh){
     const geom=obj.geometry as T.BufferGeometry
@@ -82,9 +84,10 @@ export class Batch{
  bake(parent:T.Object3D){
   const materials=new Map<string,T.Material>()
   for(const {g,list,color,lit,shadow} of this.groups.values()){
-   const vc=!!g.getAttribute('color'),key=lit+':'+vc
+   const tree=g===this.lib.geometry('pine')||g===this.lib.geometry('pine_far')
+   const vc=!!g.getAttribute('color'),key=lit+':'+vc+':'+tree
    let m=materials.get(key)
-   if(!m){m=lit?new T.MeshLambertMaterial({vertexColors:vc}):new T.MeshBasicMaterial({vertexColors:vc});materials.set(key,m)}
+   if(!m){m=tree?translucent('leaves'):lit?new T.MeshLambertMaterial({vertexColors:vc}):new T.MeshBasicMaterial({vertexColors:vc});materials.set(key,m)}
    const group=new T.InstancedMesh(g,m,list.length)
    for(let j=0;j<list.length;j++){group.setMatrixAt(j,list[j]);group.setColorAt(j,color[j])}
    group.castShadow=shadow;group.receiveShadow=shadow;group.computeBoundingSphere()
@@ -98,17 +101,19 @@ export function deckMap(dark=false){
   c.fillStyle=dark?'#455975':'#f5f3e7';c.fillRect(0,0,768,768)
   const rand=random(49)
   c.fillStyle=dark?'#263952':'#a7bbc2'
-  for(let i=0;i<2000;i++){c.globalAlpha=rand()*0.11;c.fillRect(rand()*768,rand()*768,rand()*21,1.4)}
+  for(let i=0;i<2000;i++){c.globalAlpha=rand()*0.25;c.fillRect(rand()*768,rand()*768,rand()*21,1.4)}
   c.globalAlpha=1
   for(let i=0;i<3;i++)for(let j=0;j<3;j++){
     const x=i*256,y=j*256
-    c.lineWidth=2;c.strokeStyle=dark?'#283449':'#c2c9c6'
+    c.lineWidth=3.35;c.strokeStyle=dark?'#283449':'#c2c9c6'
     c.beginPath();c.roundRect(x+1.1,y+1.1,254,254,6);c.stroke()
-    c.lineWidth=1;c.strokeStyle=dark?'#6c8293':'#ffffff'
+    c.lineWidth=1.55;c.strokeStyle=dark?'#6c8293':'#ffffff'
     c.beginPath();c.roundRect(x+4,y+4,249,249,6);c.stroke()
     c.fillStyle=dark?'#233044':'#91a6ad'
     for(const k of [13,243])for(const l of [13,243]){
-      c.beginPath();c.arc(x+k,y+l,2.8,0,TAU);c.fill()
+      c.beginPath();c.arc(x+k,y+l,3.73,0,TAU);c.fill()
+      c.fillStyle=dark?'#667d88':'#788696'
+      c.fillRect(x+k-2.5,y+l-0.55,5,1.1)
     }
   }
   for(let i=0;i<4;i++){

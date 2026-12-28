@@ -1,0 +1,71 @@
+import {test,expect,type Page} from '@playwright/test'
+import type {Session} from '../../game/session'
+import type {Viewport} from '../../engine/rendering/renderer'
+declare global{interface Window{relay:{g:Session;view:Viewport}}}
+
+async function load(p:Page){
+ const errors:string[]=[]
+ p.on('pageerror',error=>errors.push(error.message))
+ await p.goto('/play/')
+ await p.waitForFunction(()=>window.relay?.g.p[6]===1)
+ await p.locator('#loading').waitFor({state:'detached'})
+ return errors
+}
+test('launch, record a route, spend, deploy and improve the same line',async({page:p})=>{
+ const errors=await load(p)
+ // Drive through the actual DOM handlers. Synchronize key events to physics state
+ // instead of wall time, including under a software-only headless renderer.
+ const run=async(shortcut:boolean)=>{
+   await p.evaluate(fast=>new Promise<void>((resolve,reject)=>{
+     const g=window.relay.g,fall=g.state.falls
+     let n=0,held=false,left=fast
+     const key=(code:string,down:boolean)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code}))
+     key('KeyW',true)
+     if(left)key('KeyA',true)
+     const testRun=()=>{
+      if(g.result||g.state.falls!==fall||g.elapsed>10){
+        key('KeyW',false);key('KeyA',false);key('Space',false)
+        if(g.result)resolve()
+        else reject(Error('Failed to land at '+g.position))
+        return
+      }
+      const [x,,z,,vy,,support]=g.p
+      if(left&&x<-2.92){key('KeyA',false);left=false}
+      if(held&&(support>0||(fast&&n===1&&vy<2.15))){
+        key('Space',false);held=false
+      }
+      if(!held&&((support>0&&support<5&&z<[-99,-3.38,-9.38,-16,-22.66][support])||(fast&&n===1&&!support&&vy<2.15))){
+        key('Space',true);held=true;n++
+      }
+      requestAnimationFrame(testRun)
+     }
+     testRun()
+   }),shortcut)
+ }
+ await run(false)
+ await expect(p.locator('.result h2')).toContainText('Relay online')
+ await p.locator('.result [data-act="buy:double"]').click()
+ await p.locator('.result [data-act="deploy"]').click()
+ const earned=await p.evaluate(()=>window.relay.g.state.balances[0])
+ await p.waitForFunction(v=>window.relay.g.state.balances[0]>v,earned)
+ await p.locator('.result [data-act="restart"]').click()
+ await run(true)
+ expect(await p.evaluate(()=>window.relay.g.result?.improvement)).toBeGreaterThan(0.12)
+ expect(await p.evaluate(()=>window.relay.g.result?.run.shortcut)).toBe(true)
+ await expect(p.locator('.result h2')).toContainText('New best')
+ await p.locator('.result [data-act="restart"]').click()
+ await p.keyboard.press('u');await expect(p.locator('.panel.upgrades')).toBeVisible()
+ await p.keyboard.press('Escape')
+ await p.keyboard.press('c');await expect(p.locator('.panel.couriers')).toBeVisible()
+ expect(errors).toEqual([])
+})
+test('tablet and phone canvases size correctly',async({page:p})=>{
+ await p.setViewportSize({width:390,height:844})
+ const errors=await load(p)
+ const one=await p.locator('#world').boundingBox()
+ expect(one?.width).toBe(390)
+ expect(await p.evaluate(()=>document.documentElement.scrollWidth)).toBe(390)
+ await p.setViewportSize({width:915,height:412})
+ await expect(p.locator('#world')).toHaveCSS('width','915px')
+ expect(errors).toEqual([])
+})

@@ -1,5 +1,6 @@
 import * as T from 'three'
-import type {WebGPURenderer} from 'three/webgpu'
+import {WebGPURenderer} from 'three/webgpu'
+import {Illumination} from './light'
 import {Library,disposeTree,vec,TAU,rect,pebble,solid} from './art'
 import {Sky} from './sky'
 import {Landscape} from './terrain'
@@ -10,7 +11,7 @@ import {sectors} from '../../worlds/climate'
 import {population} from '../../game/state'
 import type {Session,Cue} from '../../game/session'
 
-type Backend=T.WebGLRenderer|WebGPURenderer
+type Backend=WebGPURenderer
 export type Graphics='Low'|'Balanced'|'High'
 export type Engine='Auto'|'WebGPU'|'WebGL 2'
 export interface VisualSettings{quality:Graphics;backend:Engine;fov:number;distance:number;motion:boolean;trails:boolean}
@@ -51,10 +52,11 @@ class Sparks{
  }
 }
 export class Viewport{
+ lights:Illumination
  scene=new T.Scene()
  camera=new T.PerspectiveCamera(57,1,0.08,315)
- light=new T.DirectionalLight(0xfff6db,2.01)
- ambient=new T.HemisphereLight(0xfffafa,0x7d9bda,1.35)
+ light=new T.DirectionalLight(0xfff6db,2.34)
+ ambient=new T.HemisphereLight(0xfffafa,0x7d9bda,1.46)
  sun=new T.Vector3(-16,27,9)
  yaw=0;pitch=0.232;radius=7.21
  t=0;fps=60;lastSecond=0;fpsCount=0
@@ -70,6 +72,8 @@ export class Viewport{
  private reset=true
  private constructor(public canvas:HTMLCanvasElement,public render:Backend,public lib:Library,public options:VisualSettings){
    this.scene.add(this.light,this.light.target,this.ambient)
+   this.light.shadow.radius=2.48;this.light.shadow.blurSamples=12
+   this.lights=new Illumination(render,this.scene,this.camera,this.light)
    this.light.shadow.normalBias=0.024
    this.light.shadow.bias=-0.0004
    const sh=this.light.shadow.camera
@@ -79,22 +83,11 @@ export class Viewport{
  }
  static async create(canvas:HTMLCanvasElement,options:VisualSettings,onstage:(s:string)=>void){
   const assets=Library.load()
-  let gpu:Backend|undefined
-  if(options.backend!=='WebGL 2'&&navigator.gpu&&window.isSecureContext){
-   try{
-    const adapter=await navigator.gpu.requestAdapter({powerPreference:'high-performance'})
-    if(adapter&&!adapter.info.isFallbackAdapter){
-     const {WebGPURenderer}=await import('three/webgpu')
-     const renderer=new WebGPURenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
-     await renderer.init()
-     gpu=renderer
-    }
-   }catch(err){console.warn('WebGPU unavailable. Switching to WebGL 2.',err)}
-  }
+  const out=new WebGPURenderer({canvas,antialias:options.quality!=='Low',alpha:false,forceWebGL:options.backend==='WebGL 2'||!navigator.gpu||!window.isSecureContext,powerPreference:'high-performance'})
+  await out.init()
   onstage('Assembling the wind farm')
-  const out=gpu??new T.WebGLRenderer({canvas,antialias:options.quality!=='Low',powerPreference:'high-performance',alpha:false})
   const viewport=new Viewport(canvas,out,await assets,options)
-  viewport.backend=gpu?'WebGPU':'WebGL 2'
+  viewport.backend='isWebGPUBackend' in out.backend?'WebGPU':'WebGL 2'
   return viewport
  }
  resize(){
@@ -106,17 +99,21 @@ export class Viewport{
    this.render.shadowMap.enabled=quality!=='Low'
    this.light.castShadow=quality!=='Low'
    const resolution=quality==='High'?2048:1024
-   this.light.shadow.mapSize.set(resolution,resolution)
-   if(this.light.shadow.map){this.light.shadow.map.dispose();this.light.shadow.map=null}
+   if(this.light.shadow.mapSize.x!==resolution){
+    this.light.shadow.mapSize.set(resolution,resolution)
+    if(this.light.shadow.map){this.light.shadow.map.setSize(resolution,resolution)}
+    this.lights.clear()
+   }
  }
  load(g:Session){
   const r=g.route,cl=sectors[r.sector]
   this.id=r.id;this.quality=this.options.quality
   this.resize()
+  this.land?.dispose()
   disposeTree(this.stage,this.lib)
   this.stage=new T.Group();this.scene.add(this.stage)
   this.scene.background=new T.Color(cl.fog)
-  this.scene.fog=new T.FogExp2(cl.fog,0.0106)
+  this.scene.fog=new T.FogExp2(cl.fog,0.0094)
   this.light.color.set(cl.light)
   this.ambient.color.set(cl.floor)
   this.sky=new Sky(this.stage,cl,714+r.id)
@@ -174,7 +171,7 @@ export class Viewport{
    this.level.tick(t,g)
    this.fleet.tick(g,t,this.camera,this.network||this.options.trails)
    this.fx.tick(t)
-   this.render.render(this.scene,this.camera)
+   this.lights.render(this.options.quality)
    this.lastSecond+=dt;this.fpsCount++
    if(this.lastSecond>0.67){this.fps=this.fpsCount/this.lastSecond;this.fpsCount=0;this.lastSecond=0}
  }

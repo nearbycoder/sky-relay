@@ -1,0 +1,94 @@
+namespace relay
+
+// Repeatable value lattice. All texture coordinates wrap at a full tile.
+priv fn wrap_at(x:f64, count:f64) -> f64 { x-count*std.f64.floor(x/count) }
+priv fn sample_cell(x:f64,y:f64,n:f64,seed:f64) -> f64 {
+    let a = std.f64.sin(wrap_at(x,n)*12.9898+wrap_at(y,n)*78.233+seed)*43758.5453123
+    a-std.f64.floor(a)
+}
+priv fn cubic(x:f64) -> f64 { x*x*(3.0-2.0*x) }
+priv fn value_at(u:f64, v:f64, n:f64,seed:f64) -> f64 {
+    let x = std.f64.floor(u*n)
+    let y = std.f64.floor(v*n)
+    let a = cubic(u*n-x)
+    let b = cubic(v*n-y)
+    let top = sample_cell(x,y,n,seed)*(1.0-a)+sample_cell(x+1.0,y,n,seed)*a
+    let bot = sample_cell(x,y+1.0,n,seed)*(1.0-a)+sample_cell(x+1.0,y+1.0,n,seed)*a
+    top*(1.0-b)+bot*b
+}
+// Difference between the two nearest distances gives thin, connected caustic lines.
+priv fn filaments(u:f64, v:f64, n:f64) -> f64 {
+    let x = std.f64.floor(u*n)
+    let y = std.f64.floor(v*n)
+    let a = 1000.0f64
+    let b = 1000.0f64
+    for i in 0..9 {
+        let cx = x+(i%3).to_f64()-1.0
+        let cy = y+(i/3).to_f64()-1.0
+        let dx = u*n-cx-0.17-0.66*sample_cell(cx,cy,n,12.0)
+        let dy = v*n-cy-0.17-0.66*sample_cell(cx,cy,n,0.0)
+        let d = dx*dx + dy*dy
+        if d < a { b=a; a=d }
+        else if d < b { b=d }
+    }
+    let f = (std.f64.sqrt(b)-std.f64.sqrt(a))*18.0
+    1.0/(1.0+f*f)
+}
+priv fn channel(z:f64) -> u8 { (std.num.clamp(z,0.0,1.0)*255.0+0.5).to_u8() }
+priv fn seam(x:f64) -> f64 {
+    let d = wrap_at(x*3.0,1.0)
+    cubic(std.num.clamp(std.num.min(d,1.0-d)*73.0,0.0,1.0))
+}
+
+@export("relay_material")
+pub fn generate_maps(mut height:[f64],mut orm:[u8],mut normal:[u8],size:u32,kind:u32) {
+    let n = size.to_u64()
+    if n<16 || n>2048 || height.len()<n*n || orm.len()<n*n*4 || normal.len()<n*n*4 { return }
+    for j in 0..n {
+        for i in 0..n {
+            let u = i.to_f64()/n.to_f64()
+            let v = j.to_f64()/n.to_f64()
+            let p = i+j*n
+            let a = value_at(u,v,6.0,0.47)
+            let b = value_at(u,v,14.0,2.11)
+            let detail = value_at(u,v,64.0,0.5)
+            let dust = sample_cell(i.to_f64(),j.to_f64(),n.to_f64(),1.0)
+            let f = a*0.51+b*0.28+detail*0.16+dust*0.05
+            let rim = seam(u)*seam(v)
+            let grain = value_at(u*0.125,v,232.0,8.0)
+            if kind == 0u32 {
+                let scratch = if grain > 0.928 && b > 0.55 { 1.0f64 } else { 0.0f64 }
+                height[p] = rim*0.51+f*0.05+grain*0.035+dust*0.009-scratch*0.18
+                orm[4*p] = channel(0.57+rim*0.38+detail*0.05-scratch*0.15)
+                orm[4*p+1] = channel(0.41+grain*0.18+f*0.31-scratch*0.32)
+                orm[4*p+2] = channel(0.3+f*0.35+(1.0-rim)*0.28)
+            } else if kind == 1u32 {
+                let fissure = filaments(u+0.12*b,v+0.13*a,4.0)
+                height[p] = f-0.125*fissure
+                orm[4*p] = channel(0.69+f*0.42-fissure*0.21)
+                orm[4*p+1] = channel(0.71+0.34*a)
+                orm[4*p+2] = channel(0.13+0.31*f)
+            } else {
+                let lines = filaments(u+0.068*b,v+0.082*a,8.0)
+                height[p] = a*0.36+b*0.21+value_at(u,v,24.0,3.1)*0.11+detail*0.021
+                orm[4*p] = channel(lines)
+                orm[4*p+1] = channel(f)
+                orm[4*p+2] = channel(a)
+            }
+            orm[p*4+3]=255u8
+        }
+    }
+    for y in 0..n {
+        for x in 0..n {
+            let p=x+y*n
+            let factor=if kind==0u32 { 2.5f64 } else if kind==1u32 { 3.2f64 } else { 7.5f64 }
+            let dx=(height[(x+n-1)%n+y*n]-height[(x+1)%n+y*n])*factor
+            let dy=(height[x+((y+n-1)%n)*n]-height[x+((y+1)%n)*n])*factor
+            let inv=0.5/std.f64.sqrt(dx*dx+dy*dy+1.0)
+            normal[4*p]=channel(0.5+dx*inv)
+            normal[4*p+1]=channel(0.5-dy*inv)
+            normal[4*p+2]=channel(0.5+inv)
+            normal[4*p+3]=255u8
+        }
+    }
+}

@@ -1,3 +1,4 @@
+import {translucent} from './light'
 import * as T from 'three'
 import type {Session} from '../../game/session'
 import {clamp,random,dist,type Vec} from '../core'
@@ -22,11 +23,11 @@ export class Course{
   const cl=sectors[r.sector]
   const shine=radial('#ffbe18',0.18),blue=radial('#29feff',0.16)
   const map=deckMap(),darkMap=deckMap(true)
-  const topMat=new T.MeshLambertMaterial({map})
-  const nightMat=new T.MeshLambertMaterial({map:darkMap})
+  const topMat=lib.surface.metal(map)
+  const nightMat=lib.surface.metal(darkMap)
   const cue=new T.MeshBasicMaterial({map:arrows('#ff9b0b'),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1})
   const cueFast=new T.MeshBasicMaterial({map:arrows('#47ffeb'),transparent:true,depthWrite:false})
-  const trim=solid(0x193048),amber=solid(0xff9d00),glow=new T.MeshBasicMaterial({color:cl.signal})
+  const trim=solid(0x193048),amber=solid(0xff9d00),glow=new T.MeshBasicMaterial({color:new T.Color(cl.signal).multiplyScalar(2.35)})
   const stripes=new T.MeshBasicMaterial({map:canvasMap(512,96,c=>{
     c.fillStyle='#ffad19';c.fillRect(0,0,512,96)
     c.fillStyle='#192b45'
@@ -109,12 +110,13 @@ export class Course{
   this.beam=shape(finish,new T.CylinderGeometry(0.228,0.65,15,14,1,true),new T.MeshBasicMaterial({color:0xa0fff9,opacity:0.3,transparent:true,depthWrite:false,blending:T.AdditiveBlending}),0,7.52,0)
   billboard(finish,blue,0,2.22,0,6.51,6.51,0.59,true)
   const marker=shape(finish,new T.RingGeometry(1.82,1.865,64),new T.MeshBasicMaterial({color:0xe8fffd,side:T.DoubleSide}),0,2.325,0.017)
-  const glowMat=new T.MeshBasicMaterial({color:0xffed60})
+  const glowMat=new T.MeshBasicMaterial({color:new T.Color(0xffed60).multiplyScalar(1.7)})
   for(const pickup of r.pickups){
    const coin=new T.Group()
    coin.position.fromArray(pickup);parent.add(coin)
    this.coins.push(coin)
-   lib.model(coin,'crystal',[0,0,0],[0.812,0.819,0.812])
+   const crystal=lib.model(coin,'crystal',[0,0,0],[0.812,0.819,0.812])
+   ;(crystal as T.Mesh).material=translucent('crystal')
    const aura=shape(coin,new T.TorusGeometry(0.553,0.026,5,36),glowMat)
    aura.scale.set(0.797,1.22,1)
    billboard(coin,shine,0,0,0,2.68,2.68,0.68,true)

@@ -1,3 +1,5 @@
+import {WaterMesh} from 'three/addons/objects/WaterMesh.js'
+import {riverbed,translucent} from './light'
 import * as T from 'three'
 import {type Vec,random,clamp} from '../core'
 import {Batch,Library,TAU,vec,pebble,shape,rect,shaft,disc,solid,unitPanel,radial,billboard,canvasMap} from './art'
@@ -12,12 +14,18 @@ class Terrain{
   const {r,g,b:blue}=color
   this.colors.push(r,g,blue,r*bl,g*bl,blue*bl,r*cl,g*cl,blue*cl)
  }
- bake(group:T.Group){
+ bake(group:T.Group,lib:Library){
   const geometry=new T.BufferGeometry()
   geometry.setAttribute('position',new T.Float32BufferAttribute(this.vertices,3))
   geometry.setAttribute('color',new T.Float32BufferAttribute(this.colors,3))
+  const uv:number[]=[]
+  for(let i=0;i<this.vertices.length;i+=3){
+   const [x,y,z]=[this.vertices[i],this.vertices[i+1],this.vertices[i+2]]
+   uv.push((x+0.287*z)*0.13,(y+0.341*z)*0.11)
+  }
+  geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   geometry.computeVertexNormals()
-  const mesh=shape(group,geometry,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true}))
+  const mesh=shape(group,geometry,lib.surface.basalt())
   mesh.receiveShadow=true
  }
 }
@@ -26,7 +34,10 @@ export class Landscape{
  rotors:T.Mesh[]=[]
  water:T.Texture
  stars:T.Points
- private baseFlip=0
+ lagoon?:WaterMesh
+ dispose(){
+   if(this.lagoon) (this.lagoon as unknown as {_reflector:{dispose():void}})._reflector.dispose()
+ }
  constructor(parent:T.Group,lib:Library,r:Route,cl:Climate,detail:number,seed:number){
   const rng=random(1187+seed)
   const batch=new Batch(lib),terrain=new Terrain()
@@ -129,14 +140,14 @@ export class Landscape{
    batch.put(shaft,x+size*0.192,y+1.208*h,z,0.24,h*0.47,0.24,0xf5f9ea,0,0,0,true,false)
    batch.put(pebble,x+size*0.192,y+1.445*h,z,0.24,0.22,0.24,0xff6931,0,0,0,false,false)
   }
-  island(-21.8,-4.6,-18.1,8.6,29,false,7)
+  island(-21.8,-1.6,-18.1,8.6,29,false,7)
   island(22.5,-1.9,-25,10.7,24,false,6)
-  turbine(-21.3,-4.64,-15.75,12,13.6)
-  factory(-24.3,-4.7,-19.1,6.5,7.5)
+  turbine(-21.3,-1.64,-15.75,12,13.6)
+  factory(-24.3,-1.7,-19.1,6.5,7.5)
   factory(23.5,-2.3,-27.4,9,10.7)
   factory(18.6,-2.3,-24.5,5.1,6.74)
   turbine(23.3,-2.1,-19.4,9.5,9.3)
-  falls(-13.05,-4.73,-15.65,2.36,1.05)
+  falls(-13.05,-1.73,-15.65,2.36,1.05)
   falls(17.73,-2.01,-15.23,3.25,-0.44)
   island(10.6,-6.4,far-26.3,13.4,32,false,13)
   batch.put('gate',12.1,6.27,far-27.4,25,25,25,0xffffff,0.24,0,0,true,false)
@@ -149,7 +160,7 @@ export class Landscape{
    const a=TAU*i/21+0.16,d=39+rng()*54
    const x=Math.cos(a)*d,z=middle+Math.sin(a)*d
    if(Math.abs(x)<16&&z<4)continue
-   const y=-14+rng()*25
+   const y=-2.9+rng()*14.3
    const radius=4.2+9*rng()
    island(x,y,z,radius,34,false,Math.floor(8*rng()))
    if(i%4===0)turbine(x,y,z,11,12)
@@ -171,7 +182,22 @@ export class Landscape{
     last=pt
    }
   }
-  terrain.bake(parent);batch.bake(parent)
+  terrain.bake(parent,lib);batch.bake(parent)
+  if([0,1,2,3].includes(r.sector)){
+    const surface=-3.14, base=-5.86
+    const bed=shape(parent,new T.PlaneGeometry(212,228),riverbed(lib.surface,new T.Color(0x026e8c)),0,base,middle)
+    bed.rotation.x=-Math.PI/2;bed.receiveShadow=true
+    if(detail>0.5){
+      const water=new WaterMesh(new T.PlaneGeometry(210,227),{
+        waterNormals:lib.surface.maps.lagoon.normal,waterColor:0x027598,alpha:0.608,
+        sunDirection:vec(-16,27,9).normalize(),sunColor:0xfff5d3,distortionScale:2.75,
+        size:7.4,resolutionScale:detail>1?0.58:0.34,fog:true
+      })
+      water.position.set(0,surface,middle);water.rotation.x=-Math.PI/2
+      water.material.depthWrite=false;parent.add(water)
+      this.lagoon=water
+    }
+  }
   const fireflies=new T.BufferGeometry()
   const loc=[]
   for(let j=0;j<320*detail;j++)loc.push((rng()-0.5)*61,(rng()-0.35)*14,middle+(rng()-0.5)*(Math.abs(far)+27))
