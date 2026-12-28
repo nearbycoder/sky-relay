@@ -54,6 +54,8 @@ Entity data lives in compact component arrays and indexed records. A route ID jo
 | Balanced |                1.35 | 1,024 px shadow map and reduced reflection           | WebGPU adds 8-sample occlusion, 18-step shafts and bloom        |
 | High     |                   2 | 2,048 px shadow map and higher resolution reflection | Both backends add 16-sample occlusion, 36-step shafts and bloom |
 
+[Adaptive resolution](../engine/rendering/resolution.ts) samples active play in one-second windows. After two windows below 50 fps it reduces the 3D drawing buffer one step, down to 68% of the preset along each axis or a 0.6 pixel ratio, whichever is higher. A lower device ratio always wins. After six windows at 57 fps or higher it tries to restore detail. Failed recoveries lengthen the wait. Neither simulation timing nor the CSS size of the image, menus or controls changes. The benchmark and gallery tools disable adaptation for comparable results.
+
 ## Audio and interface
 
 The [mixer](../engine/audio/mixer.ts) starts on user interaction. It crossfades three original recordings according to fleet size and district, ducks them in menus and suspends playback when the tab is hidden. Short action effects use Web Audio.

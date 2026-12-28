@@ -44,3 +44,5 @@ The [Kelp Forest options panel](https://opengame.io/gui?set=kelp-forest-oxygen-r
 I used the [Autumn Ridge completion HUD](https://opengame.io/gui?set=autumn-ridge-reclamation&screen=bunker-quest-complete-banner-and-co-op-team-hud) and the [Highland party quest banner](https://opengame.io/gui?set=highland-party-engagement&screen=quest-complete-banner) to study how rewards and mission messages share a screen. Sky Relay keeps the landing clear by placing its radio dispatches under the timer.
 
 The [Payload Corner Hold replay HUD](https://opengame.io/gui?set=payload-corner-hold&screen=elimination-replay-hud) and [Apex Ledger telemetry](https://opengame.io/gui?set=apex-ledger&screen=telemetry) informed the live courier camera. Its lower strip shows a single delivery cycle and the return interval. The marker follows the actual sampled unit in the world.
+
+The [Glacier Bloom display settings](https://opengame.io/gui?set=glacier-bloom&screen=faceted-canyon-graphics-settings-panel) informed the grouping of resolution and presentation controls. The 3D scene can scale independently of the menus.

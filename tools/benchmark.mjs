@@ -22,6 +22,7 @@ try {
     const { g, view, settings, controls } = window.relay
     const { runOpening } = await import('/game/automation/demonstration.ts')
     const { startMode } = await import('/game/modes.ts')
+    settings.adaptive = false
     settings.sound = false
     settings.fps = true
     window.runBench = async (name, quality, index, bots) => {

@@ -100,7 +100,7 @@ export class Settings {
   }
   update(k: string, v: unknown) {
     if (!setOption(this.o, k, v)) return false
-    if (k === 'quality') this.view.resize()
+    if (k === 'quality' || k === 'adaptive') this.view.resize()
     if (k === 'distance') this.view.radius = this.o.distance
     const hint = document.getElementById('range-' + k)
     if (hint) hint.textContent = readout(k, Number(v))
@@ -131,10 +131,11 @@ export class Settings {
       body =
         choices('quality', 'Graphics') +
         choices('backend', 'Renderer') +
+        toggle('adaptive', 'Adaptive resolution') +
         notice(
           'Running on ' +
             this.view.backend +
-            '. Renderer changes take effect after a refresh. High includes contact shadows, volumetric fog, bloom and planar reflections. Low reduces the render resolution.',
+            '. Reload to switch renderers. Adaptive resolution reduces 3D detail during sustained slowdown. High adds contact shadows, volumetric fog, bloom and reflections.',
           'monitor',
         ) +
         slider('fov', 'Field of view') +

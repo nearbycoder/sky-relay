@@ -269,7 +269,13 @@ export class Hud {
     this.amount += (quantity(s.balances[0]) - this.amount) * Math.min(1, dt * 12)
     const cash = s.balances[0] > 100 || this.amount < 0.005 ? s.balances[0] : Math.log10(this.amount)
     $('#energy').textContent = s.mode === 'Sandbox' ? '∞' : format(cash, o.notation, 1)
-    $('#stats').textContent = o.fps ? view.backend + ' · ' + Math.round(view.fps) + ' FPS' : ''
+    $('#stats').textContent = o.fps
+      ? view.backend +
+        ' · ' +
+        Math.round(view.fps) +
+        ' FPS' +
+        (view.resolutionScale < 1 ? ' · ' + Math.round(view.resolutionScale * 100) + '%' : '')
+      : ''
     const info = fmtTime(g.elapsed)
     const clocks = $('#clock')
     const count = g.collected.size + '/' + r.pickups.length

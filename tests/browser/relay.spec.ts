@@ -127,6 +127,13 @@ test('launch, record a route, spend, deploy and improve the same line', async ({
   await p.keyboard.press('Enter')
   await expect(renderer).toHaveText('WebGL 2')
   await expect(renderer).toBeFocused()
+  await p.keyboard.press('Tab')
+  const adaptive = p.getByRole('switch', { name: 'Adaptive resolution' })
+  await expect(adaptive).toBeFocused()
+  await expect(adaptive).toBeChecked()
+  await p.keyboard.press('Space')
+  await expect(adaptive).not.toBeChecked()
+  expect(await p.evaluate(() => JSON.parse(localStorage.getItem('sky-relay.settings')!).adaptive)).toBe(false)
   await p.keyboard.press('Escape')
   await expect(p.locator('#world')).toBeFocused()
   expect(errors).toEqual([])
@@ -139,5 +146,22 @@ test('tablet and phone canvases size correctly', async ({ page: p }) => {
   expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
   await p.setViewportSize({ width: 915, height: 412 })
   await expect(p.locator('#world')).toHaveCSS('width', '915px')
+  const sizes = await p.evaluate(() => {
+    const view = window.relay.view
+    view.resize()
+    const initial = view.canvas.width
+    for (let i = 0; i < 60; i++) view.adapt(1 / 30)
+    const reduced = view.canvas.width
+    const css = view.canvas.clientWidth
+    const aspect = view.camera.aspect
+    window.relay.panels.settings.update('adaptive', false)
+    for (let i = 0; i < 180; i++) view.adapt(1 / 30)
+    return { initial, reduced, css, aspect, restored: view.canvas.width, dpr: devicePixelRatio }
+  })
+  expect(sizes.css).toBe(915)
+  expect(sizes.aspect).toBeCloseTo(915 / 412)
+  if (sizes.dpr > 0.6) expect(sizes.reduced).toBeLessThan(sizes.initial)
+  else expect(sizes.reduced).toBe(sizes.initial)
+  expect(sizes.restored).toBe(sizes.initial)
   expect(errors).toEqual([])
 })

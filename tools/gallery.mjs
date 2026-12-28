@@ -22,6 +22,7 @@ try {
     const { g, view, settings } = window.relay
     settings.quality = 'High'
     settings.trails = false
+    settings.adaptive = false
     settings.sound = false
     settings.hints = false
     g.state.mode = 'Sandbox'

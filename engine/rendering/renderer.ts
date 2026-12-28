@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { WebGPURenderer } from 'three/webgpu'
 import { Illumination } from './light'
+import { AdaptiveResolution } from './resolution'
 import { Library, disposeTree, vec, TAU, rect } from './art'
 import { Sky } from './sky'
 import { Landscape } from './terrain'
@@ -15,6 +16,7 @@ export type Graphics = 'Low' | 'Balanced' | 'High'
 export type Engine = 'Auto' | 'WebGPU' | 'WebGL 2'
 export interface VisualSettings {
   quality: Graphics
+  adaptive: boolean
   backend: Engine
   fov: number
   distance: number
@@ -127,6 +129,7 @@ export class Viewport {
   private tintRemaining = 0
   private tintTarget = new T.Color()
   private stageRevision = -1
+  private resolution = new AdaptiveResolution()
   private quality = ''
   private reset = true
   private fallTilt = 0
@@ -170,14 +173,20 @@ export class Viewport {
     viewport.backend = 'isWebGPUBackend' in out.backend ? 'WebGPU' : 'WebGL 2'
     return viewport
   }
+  get resolutionScale() {
+    return this.resolution.scale
+  }
+  adapt(dt: number) {
+    if (this.options.adaptive && this.resolution.sample(dt)) this.render.setPixelRatio(this.resolution.ratio)
+  }
   resize() {
     const w = this.canvas.clientWidth || innerWidth,
       h = this.canvas.clientHeight || innerHeight
     const quality = this.options.quality
-    this.render.setPixelRatio(
+    this.resolution.reset(
       Math.min(window.devicePixelRatio, quality === 'High' ? 2 : quality === 'Low' ? 0.83 : 1.35),
     )
-    this.render.setSize(w, h, false)
+    this.render.setDrawingBufferSize(w, h, this.resolution.ratio)
     this.camera.aspect = w / h
     this.camera.updateProjectionMatrix()
     this.render.shadowMap.enabled = quality !== 'Low'

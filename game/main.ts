@@ -400,6 +400,7 @@ async function main() {
     if (panels.feed.active) panels.feed.tick(dt)
     else if (panels.workshop.active) panels.workshop.plan.tick(dt)
     else if (!panels.open || g.result || view.freeCamera) {
+      if (!panels.open) view.adapt(dt)
       view.frame(g, dt, panels.open && !g.result, panels.open ? 1 : Math.max(0, Math.min(1, acc / STEP)))
       hud.tick(dt, controls.gamepad)
     }

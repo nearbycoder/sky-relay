@@ -66,6 +66,7 @@ export interface Options extends VisualSettings {
 export function defaults(): Options {
   return {
     quality: 'Balanced',
+    adaptive: true,
     backend: 'Auto',
     motion: !matchMedia('(prefers-reduced-motion: reduce)').matches,
     fov: 58,
