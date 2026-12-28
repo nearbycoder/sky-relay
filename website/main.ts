@@ -164,6 +164,14 @@ const moves = [
   ],
 ]
 const demo = $<HTMLVideoElement>('#move-video')
+// Some browser builds ship without a system H.264 or AAC decoder.
+// Choose the compatible file before assigning src to avoid two downloads.
+function videoSource(name: string, withSound = false) {
+  const mp4 = withSound ? 'video/mp4; codecs="avc1.640028, mp4a.40.2"' : 'video/mp4; codecs="avc1.640028"'
+  const webm = withSound ? 'video/webm; codecs="vp9, opus"' : 'video/webm; codecs="vp9"'
+  const suffix = !demo.canPlayType(mp4) && demo.canPlayType(webm) ? '.webm' : '.mp4'
+  return asset('media/' + name + suffix)
+}
 const motion = $('#motion')
 let paused = reduced.matches,
   visible = false,
@@ -178,7 +186,7 @@ function syncDemo() {
   const wants = !paused && visible && !document.hidden && !dialog.open
   if (visible && demo.dataset.clip !== moves[move][0]) {
     demo.dataset.clip = moves[move][0]
-    demo.src = asset('media/' + demo.dataset.clip + '.mp4')
+    demo.src = videoSource(demo.dataset.clip)
     demo.setAttribute('aria-label', moves[move][1] + ' in Sky Relay')
     demo.preload = 'metadata'
     demo.muted = true
@@ -367,7 +375,7 @@ function open(kind: string) {
   if (kind === 'trailer' || kind === 'tour') {
     label = kind === 'tour' ? 'A tour of the skyways' : 'Sky Relay · Gameplay trailer'
     type = 'video'
-    body = `<div class="toolbar">${label}</div><video controls autoplay playsinline aria-label="${label}" poster="${art(kind === 'tour' ? 'world-0' : 'sky-relay')}" src="${asset('media/' + kind + '.mp4')}"></video>`
+    body = `<div class="toolbar">${label}</div><video controls autoplay playsinline aria-label="${label}" poster="${art(kind === 'tour' ? 'world-0' : 'sky-relay')}" src="${videoSource(kind, true)}"></video>`
   } else if (kind === 'play') {
     label = 'Play Sky Relay'
     type = 'game'

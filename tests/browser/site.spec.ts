@@ -21,7 +21,7 @@ test('site gallery, movement clips, 3D crew and a real Blood production preview'
   await p.keyboard.press('Escape')
   await p.locator('#nav [href="#gameplay"]').click()
   await p.locator('#moves button').nth(2).click()
-  await expect(p.locator('#move-video')).toHaveAttribute('src', /hook.mp4/)
+  await expect(p.locator('#move-video')).toHaveAttribute('src', /hook\.(?:mp4|webm)$/)
   await p.locator('#motion').click()
   await expect(p.locator('#motion')).toHaveAttribute('aria-label', 'Play demonstration')
   await p.locator('#places button').nth(4).click()
@@ -31,7 +31,7 @@ test('site gallery, movement clips, 3D crew and a real Blood production preview'
   await expect(p.locator('#slide-name')).toHaveText('Gravity Works')
   await p.locator('#dismiss').click()
   await p.locator('[data-open=tour]').click()
-  await expect(movie).toHaveAttribute('src', /tour.mp4/)
+  await expect(movie).toHaveAttribute('src', /tour\.(?:mp4|webm)$/)
   await p.locator('#dismiss').click()
   await p.locator('#profiles button').nth(6).click()
   await expect(p.locator('#turntable canvas')).toBeVisible()
@@ -50,6 +50,46 @@ test('site gallery, movement clips, 3D crew and a real Blood production preview'
   expect(errors).toEqual([])
 })
 
+test('the trailer, tour and every movement preview play without an H.264 decoder', async ({ page: p }) => {
+  const mediaRequests = new Set<string>()
+  p.on('request', (r) => {
+    const name = new URL(r.url()).pathname.split('/').pop() || ''
+    if (/\.(mp4|webm)$/.test(name)) mediaRequests.add(name)
+  })
+  await p.addInitScript(() => {
+    const canPlay = HTMLMediaElement.prototype.canPlayType
+    HTMLMediaElement.prototype.canPlayType = function (type) {
+      return type.startsWith('video/mp4') ? '' : canPlay.call(this, type)
+    }
+  })
+  const errors = await ready(p)
+  for (const kind of ['trailer', 'tour']) {
+    await p.locator(kind === 'trailer' ? '#watch' : '[data-open=tour]').click()
+    const movie = p.locator('dialog video')
+    await expect(movie).toHaveAttribute('src', new RegExp(kind + '\\.webm$'))
+    await p.waitForFunction(
+      () => (document.querySelector('dialog video') as HTMLVideoElement)?.currentTime > 0,
+    )
+    await p.locator('#dismiss').click()
+  }
+  await p.locator('#move-video').scrollIntoViewIfNeeded()
+  for (const i of [0, 1, 2, 3]) {
+    await p.locator('#moves button').nth(i).click()
+    await p.waitForFunction(() => {
+      const clip = document.querySelector<HTMLVideoElement>('#move-video')!
+      return clip.currentSrc === clip.src && clip.currentSrc.endsWith('.webm') && clip.currentTime > 0
+    })
+  }
+  expect([...mediaRequests].sort()).toEqual([
+    'dash.webm',
+    'double.webm',
+    'glide.webm',
+    'hook.webm',
+    'tour.webm',
+    'trailer.webm',
+  ])
+  expect(errors).toEqual([])
+})
 test('custom listbox supports keyboard, typeahead and pointer dismissal', async ({ page: p }) => {
   const errors = await ready(p)
   const choice = p.getByRole('combobox', { name: 'Choose leaderboard' })

@@ -57,7 +57,7 @@ The stills command requires `cwebp`. Assets 1 through 9 are the pilot and the ei
 
 ## Game captures and trailer
 
-Install Chromium with `npx playwright install chromium` and make FFmpeg with H.264 and AAC encoding available on PATH. Start `npm run dev -- --port 5198` in one terminal. In another, run
+Install Chromium with `npx playwright install chromium` and make FFmpeg with H.264, AAC, libvpx-vp9 and libopus encoding available on PATH. Start `npm run dev -- --port 5198` in one terminal. In another, run
 
 ```sh
 npm run gallery
@@ -69,7 +69,7 @@ npm run trailer
 - [gallery.mjs](../tools/gallery.mjs) captures eight in-engine district views on High. `npm run gallery -- 2` captures just Canopy Network.
 - [film.sh](../tools/film.sh) renders asset 10 to `build/launch.mp4` with Bloodshot. The sequence is five seconds at 1600 × 900 and 30 fps.
 - [capture.mjs](../tools/capture.mjs) records fixed-step gameplay and camera shots from a local development session. Each 30 fps frame advances four simulation ticks. Set `RELAY_ORIGIN` if the development server uses a different port.
-- [edit.mjs](../tools/edit.mjs) renders title cards and assembles the trailer, district tour and four movement clips. The final files live under `public/media`. Intermediates stay under `build`.
+- [edit.mjs](../tools/edit.mjs) renders title cards and assembles the trailer, district tour and four movement clips. [webm.mjs](../tools/webm.mjs) then makes VP9 and Opus alternatives up to 1280 × 720 for browsers without H.264. Run `npm run webm` to rebuild only the missing or older alternatives from the shipped MP4 files. The final files live under `public/media`. Intermediates stay under `build`.
 
 The cover illustration, three finished instrumental tracks and vector wordmark are stored directly in the repository. The [art notes](art-direction.md) record how the illustration and tracks were made. Rebuilding the game reuses those files. Generative prompts cannot reproduce their exact bytes.
 

@@ -27,7 +27,8 @@
     "film": "bash tools/film.sh",
     "gallery": "node tools/gallery.mjs",
     "capture": "node tools/capture.mjs",
-    "trailer": "node tools/edit.mjs"
+    "trailer": "node tools/edit.mjs && node tools/webm.mjs",
+    "webm": "node tools/webm.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "6.0.1",
