@@ -1,7 +1,7 @@
 import {format,fmtTime,log,quantity,random,clamp} from '../engine/core'
 import {CUSTOM,DAILY,ENDLESS,getRoute,specialId} from '../worlds/routes'
 import {newGame,population,type Progress,type Mode,type Challenge} from './state'
-import {orbitCost} from './progression'
+export function orbitCost(id:number){return log(1500)+(id-ENDLESS)*log(1.85)}
 
 export const modes:{name:Mode;icon:string;desc:string}[]=[
  {name:'Campaign',icon:'flag',desc:'Reconnect eight districts, train couriers and bring the last package home.'},
@@ -62,9 +62,9 @@ export function challengeProgress(s:Progress,now=Date.now()){
 }
 export function modeHint(s:Progress,now=Date.now()){
  const t=challengeProgress(s,now),c=s.challenge
- if(s.mode==='Campaign')return ''
+ if(s.mode==='Campaign'&&s.route<ENDLESS)return ''
  if(s.mode==='Sandbox')return 'Sandbox · Unlimited resources'
- if(s.mode==='Endless'||s.route>=ENDLESS&&s.route<DAILY)return 'Next orbit · Clear and earn '+format(orbitCost(s.route))+'/s'
+ if((s.mode==='Endless'||s.mode==='Campaign')&&s.route>=ENDLESS&&s.route<DAILY)return 'Next orbit · Clear and earn '+format(orbitCost(s.route))+'/s'
  if(s.done)return 'Challenge finished · '+scoreText(s.mode,s.score)
  if(s.mode==='Optimization')return fmtTime(300-t)+' left · '+format(s.earned[0])+' earned'
  if(s.mode==='Speedrun')return fmtTime(t)+' · Finish Homeward'

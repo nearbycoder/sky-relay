@@ -6,6 +6,7 @@ import {rank} from '../economy/upgrades'
 // Route commands are attached to trace sample indices. Work from the original
 // path each time so editing a command cannot introduce cumulative timing errors.
 export function schedule(s:Progress,l:Line) {
+ if(!l.orders.length)return {path:l.best.path,seconds:l.best.seconds,carry:1}
  const points=l.best.path
  const out:number[]=[]
  const orders=[...l.orders].sort((a,b)=>a.at-b.at)
@@ -30,7 +31,7 @@ export function schedule(s:Progress,l:Line) {
    }
    if(points[j]-start>=1.45)boost=1
  }
- return {path:orders.length?out:points,seconds:dt,carry}
+ return {path:out,seconds:dt,carry}
 }
 export function stations(path:number[],amount=9){
  const end=path.length/5-1

@@ -12,7 +12,7 @@ export function suit(id:number):Record<string,number>{
  const s=Math.floor(id/10)
  return {sprint:1,double:1,stride:Math.min(6,1+s),spring:Math.min(4,s+1),response:Math.min(5,1+s),air:Math.min(6,1+s),ledge:1,dash:1,brakes:s>0?2:0,mantle:s>0?1:0,triple:s>=2?1:0}
 }
-export function go(g:Session,targets=waypoints(g.route.finish)){
+export function go(g:Session,targets=waypoints(g.route.finish),glide=true){
  const r=g.route,p=g.p,b=r.blocks,c=g.core.controls,order=[...targets]
  let air=0,n=0,last=0
  for(;n<11000&&!g.result&&!g.fallen&&order.length;n++){
@@ -40,7 +40,7 @@ export function go(g:Session,targets=waypoints(g.route.finish)){
    const targetSpeed=Math.min(speed,Math.sqrt(1.75*accel*d))
    const tilt=clamp(targetSpeed/speed,0,1)
    i.x=tilt*dx/Math.max(0.05,d);i.z=tilt*dz/Math.max(0.05,d)
-   i.sprint=true;i.held=true
+   i.sprint=true;i.held=glide||p[4]>0||support>=0
    const off=deck.kind==='phase'&&Math.cos((g.time+t)*2.1+idx)<-0.41
    if(support!==idx){
      if(support>=0){
@@ -50,8 +50,8 @@ export function go(g:Session,targets=waypoints(g.route.finish)){
        else if(support!==last&&p[15]>0.04)i.press=true
      }else if(p[4]<1.0&&air>24&&(d>t*speed+0.79||off&&t<0.33||dy>0.32&&p[4]<=0))i.press=true
    }
+   if(i.press)i.held=true
    g.tick(i)
  }
  return {success:!!g.result,fallen:g.fallen>0,n,now:g.route.id,missing:g.missing,where:order[0],at:g.position.map(v=>+v.toFixed(2)),last}
 }
-

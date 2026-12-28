@@ -4,7 +4,8 @@ import {sectors} from '../../worlds/climate'
 import {getRoute,ENDLESS,DAILY} from '../../worlds/routes'
 import {lane,junction} from '../../worlds/topology'
 import {relic,relics,groves,artifactId} from '../../worlds/hollows'
-import {ascension,achievements,bestCount,gate,routesIn,orbitCost} from '../progression'
+import {ascension,achievements,bestCount,gate,routesIn} from '../progression'
+import {orbitCost} from '../modes'
 import {resources,population,level} from '../state'
 import {unlockedWorlds} from '../economy/upgrades'
 import {icon,asset,escapeText} from '../../website/shared'
@@ -92,7 +93,7 @@ export class Atlas{
    const history=s.history.length
    const pay=ascension(this.g.core,s)
    const variants=['Normal gravity','Triple Matter on courier routes','Low gravity and 5× shortcut loads']
-   const keep=['Cores, hardware, awards and permanent skills',level(s,'boots')||s.orbits?'Sprint and Double jump':'',level(s,'archive')?'First line and '+level(s,'archive')*2+' Runners':'',level(s,'headstart')?'Seed capital':''].filter(Boolean)
+   const keep=['Cores, hardware, awards and permanent skills',level(s,'boots')||s.orbits?'Sprint and Double jump':'',s.mode==='Campaign'&&level(s,'archive')?'First line and '+level(s,'archive')*2+' Runners':'',level(s,'headstart')?'Seed capital':''].filter(Boolean)
    body=stats([['Routes',Object.keys(s.lines).length],['Under par',bestCount(s)],['Time in motion',duration(s.seconds)],['Hidden upgrades',s.discoveries.length+' / 80']])+
    `<div class="line"><div class="spread"><div><span class="label">Ascension ${history+1}</span><h3>Send the light home</h3></div>${cost(log(pay),4,o)}</div>
     <p>Reach four districts and earn 100K Energy to ascend. Each Ascension triples all future deliveries. Find more beacons and finish under par for extra Cores.</p>

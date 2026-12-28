@@ -1,7 +1,8 @@
 import {dist,log,quantity,ZERO,type Core,type Vec} from '../engine/core'
 import {block,getRoute,type Route} from '../worlds/routes'
 import {rank,unlockedWorlds} from './economy/upgrades'
-import type {Build,Progress} from './state'
+import {population,type Build,type Progress} from './state'
+import {relic} from '../worlds/hollows'
 
 export const components=[
  {id:'bridge',name:'Bridge',icon:'construction',price:90,res:0,sector:0,desc:'Cover a gap with a safe deck. Higher grades extend the span.'},
@@ -22,6 +23,18 @@ export const component=(id:string)=>components.find(c=>c.id===id)
 export const buildLimit=(s:Progress)=>s.mode==='Sandbox'?32:4+rank(s,'permits')*2
 export const rating=(s:Progress,id:number,key:string)=>(s.works[id]||[]).reduce((a,b)=>a+(b.key===key?b.rank:0),0)
 export const globalRating=(s:Progress,key:string)=>Object.keys(s.works).reduce((a,k)=>a+rating(s,+k,key),0)
+function fixedCapacity(s:Progress) {
+  if(s.mode==='Sandbox')return 1e6
+  if(s.mode==='Daily Network'||s.mode==='Custom')return s.challenge.limit
+}
+export function capacity(s:Progress){
+ return fixedCapacity(s)??(12+12*relic(s,3)+rank(s,'hangar')*24+rank(s,'warehouse')*1000+globalRating(s,'hangar')*40)
+}
+// A fleet that fits today must also fit when the save is validated tomorrow.
+export function baysNeeded(s:Progress,removed:Build){
+ if(removed.key!=='hangar'||fixedCapacity(s)!==undefined)return 0
+ return Math.max(0,population(s)-capacity(s)+removed.rank*40)
+}
 export function quote(s:Progress,key:string,grade=1){
  const item=component(key)!
  return log(item.price*(0.9**rank(s,'stock'))*(4**(grade-1)))
@@ -56,6 +69,7 @@ export function changeBuild(c:Core,s:Progress,index:number,act:string,socket:num
  if(!b)return false
  const item=component(b.key)!
  if(act==='remove'){
+  if(baysNeeded(s,b))return false
   if(s.mode!=='Sandbox')s.balances[item.res]=c.add(s.balances[item.res],b.paid+log(0.95))
   s.works[s.route].splice(index,1)
  }else if(act==='relocate'){

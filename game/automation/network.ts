@@ -1,6 +1,7 @@
 import {Core,log,ZERO} from '../../engine/core'
 import {type Progress,type Line,population} from '../state'
-import {rating,globalRating} from '../infrastructure'
+import {rating,capacity} from '../infrastructure'
+export {capacity}
 import {schedule} from './editor'
 import {boost,rank,unlockedWorlds,specific} from '../economy/upgrades'
 import {relic} from '../../worlds/hollows'
@@ -15,7 +16,6 @@ export const couriers=[
  {id:'architect',name:'Architect',tag:'Infrastructure',hint:'Every machine on the route adds 25% carrying capacity.',speed:0.93,carry:3.6,cost:198000,sector:5,mask:1023,color:'#fc8197'},
  {id:'quantum',name:'Quantum',tag:'Instant return',hint:'Ignores travel restrictions and folds the return trip into a blink.',speed:2.02,carry:6,cost:2.6e6,sector:6,mask:1023,color:'#93f7ff'}
 ]
-export function capacity(s:Progress){return s.mode==='Sandbox'?1e6:s.mode==='Daily Network'||s.mode==='Custom'?s.challenge.limit:12+12*relic(s,3)+rank(s,'hangar')*24+rank(s,'warehouse')*1000+globalRating(s,'hangar')*40}
 export function deployCost(c:Core,s:Progress,type:number,count=1){
  const unit=couriers[type]
  const deployed=population(s)

@@ -6,6 +6,7 @@ import {sectors} from '../worlds/climate'
 import {type Progress,level,newGame,population} from './state'
 import {unlockedWorlds,rank,skills} from './economy/upgrades'
 import {compute} from './automation/network'
+import {startMode,orbitCost} from './modes'
 
 export const entryCosts=[
  {type:0,cost:0,units:0,runs:0},
@@ -33,7 +34,6 @@ export function reveal(s:Progress){
  if(level(s,'survey'))for(const next of adjacent(id,2))if(next<10*(sector+1))openRoute(s,next)
  if(id===79){s.done=true;openRoute(s,ENDLESS)}
 }
-export function orbitCost(id:number){return log(1500)+(id-ENDLESS)*log(1.85)}
 export function checkOrbit(s:Progress){
  const id=s.route
  if(id<ENDLESS||id>=1e6||!s.lines[id]||Math.max(...s.rates)<orbitCost(id))return
@@ -65,14 +65,14 @@ export function ascension(c:Core,s:Progress){
 export function ascend(c:Core,s:Progress){
  const reward=ascension(c,s)
  if(!reward)return false
- const fresh=newGame(s.mode)
+ const fresh=startMode(s.mode)
  fresh.history=[...s.history,{time:Date.now(),cores:reward,routes:Object.keys(s.lines).length}]
  fresh.balances[4]=c.add(s.balances[4],log(reward))
  fresh.earned[4]=c.add(s.earned[4],log(reward))
  fresh.discoveries=s.discoveries.slice();fresh.orbits=s.orbits;fresh.variant=(s.variant+1)%3;fresh.medals=[...s.medals]
  for(const k of skills)if(k.branch==='Prestige'&&level(s,k.id))fresh.skills[k.id]=level(s,k.id)
  grants(fresh)
- if(level(s,'archive')&&s.lines[0]){
+ if(s.mode==='Campaign'&&level(s,'archive')&&s.lines[0]){
    const retained=structuredClone(s.lines[0])
    retained.fleet.fill(0);retained.fleet[0]=Math.min(10,2*level(s,'archive'))
    retained.orders=[];retained.to=-1;retained.share=0
@@ -86,7 +86,10 @@ export function ascend(c:Core,s:Progress){
 export function grants(s:Progress){
  if(s.orbits){s.skills.dash=1;s.skills.memory=1;s.skills.survey=1}
  if(level(s,'boots')||s.orbits){s.skills.double=1;s.skills.sprint=1}
- if(level(s,'headstart')||s.orbits)s.balances[0]=log(180*5**Math.max(0,level(s,'headstart')-1)+s.orbits*3200)
+ if(level(s,'headstart')||s.orbits){
+   const starter=level(s,'headstart')?180*5**(level(s,'headstart')-1):0
+   s.balances[0]=log((s.mode==='Endless'?35000:0)+starter+s.orbits*3200)
+ }
 }
 export function rekindle(s:Progress){
  if(s.mode!=='Campaign'||!s.done||s.history.length<3*(1+s.orbits))return false

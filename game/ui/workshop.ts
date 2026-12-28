@@ -10,7 +10,7 @@ import {Planner} from '../../engine/rendering/planner'
 import {quantity,log,ZERO,format,fmtTime,dist,clamp,type Vec} from '../../engine/core'
 import {capacity,compute,couriers,performanceFor,allowed} from '../automation/network'
 import {orderAt,nudge,branch,schedule,stations} from '../automation/editor'
-import {buildLimit,allowedSite,changeBuild,siteFor,construct,components,component,grades,quote,blueprint,install} from '../infrastructure'
+import {baysNeeded,buildLimit,allowedSite,changeBuild,siteFor,construct,components,component,grades,quote,blueprint,install} from '../infrastructure'
 import {rank,unlockedWorlds} from '../economy/upgrades'
 
 export class Workshop{
@@ -158,12 +158,12 @@ export class Workshop{
     <div class="row wrap">${btn('saveLayout','Export','sm ghost',!this.current.length,'download')+btn('readLayout','Import','sm',false,'upload')}</div>`
    if(this.tab==='Installed'){
     const list=this.current.map((b,i)=>{
-     const v=component(b.key)!,price=quote(s,b.key,b.rank+1)
+     const v=component(b.key)!,price=quote(s,b.key,b.rank+1),needed=baysNeeded(s,b)
      return `<article class="line"><div class="spread"><span class="label">Site ${b.socket+1} · ${grades[b.rank-1]}</span>${btn('point:'+b.socket,'Locate','sm ghost',false,'target')}</div><h3>${v.name}</h3>
       <p>${v.desc}</p><div class="row wrap">
       ${b.rank<3?btn('grade:'+i,cost(price,v.res,o),'sm',s.mode!=='Sandbox'&&s.balances[v.res]<price,'chevrons-up'):''}
       ${btn('relocate:'+i,'Move to '+(this.focus+1),'sm ghost',b.socket===this.focus||!this.room||!allowedSite(s,this.id,this.focus,b.key,i),'move-3d')}
-      ${btn('remove:'+i,'Salvage '+cost(b.paid+log(0.95),v.res,o),'sm ghost',false,'trash-2')}</div></article>`
+      ${btn('remove:'+i,'Salvage '+cost(b.paid+log(0.95),v.res,o),'sm ghost',!!needed,'trash-2')}</div>${needed?'<p class="warn">Add '+needed+' more courier bays before salvaging this station.</p>':''}</article>`
     }).join('')
     return list||notice('The skyway is clear. Pick a numbered site and open Place.','construction')
    }
