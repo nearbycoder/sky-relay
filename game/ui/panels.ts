@@ -2,6 +2,7 @@ import { enhanceChoices,dismissChoice } from '../../website/choices'
 import { markFocus,restoreFocus,legend } from './navigation'
 import { xbox } from './button'
 import { Network } from './network'
+import { CourierCamera } from './courier-camera'
 import { preview } from '../economy/preview'
 import { Workshop } from './workshop'
 import { Atlas } from './atlas'
@@ -27,12 +28,14 @@ export class Panels{
  branch:Branch='Mobility'
  type=0;selected=0;buyCount=1
  network:Network
+ feed:CourierCamera
  workshop:Workshop
  atlas:Atlas
  settings:Settings
  library:LibraryScreens
  constructor(public g:Session,public hud:Hud,public opts:Options,public store:SaveStore){
   this.network=new Network(g,opts)
+  this.feed=new CourierCamera(g,hud.view,opts)
   this.workshop=new Workshop(g,hud,opts);this.atlas=new Atlas(g,opts);this.settings=new Settings(opts,hud.view)
   this.library=new LibraryScreens(g,store,opts)
  }
@@ -41,12 +44,14 @@ export class Panels{
    const s=this.g.state
    if(!keep){
     this.prev=this.page;this.page=page
+    if(this.feed.active&&page!=='watch')this.feed.close()
+    this.element.classList.toggle('watching',page==='watch')
     if(page==='build')this.workshop.open(true)
     else if(page==='edit')this.workshop.open(false,this.selected)
     else if(this.workshop.active)this.workshop.close()
     this.element.classList.toggle('survey',this.workshop.active)
     if(page==='map')this.atlas.reset()
-    if(['couriers','network'].includes(page))this.selected=this.g.receipt?.id??(this.g.line?s.route:+(Object.keys(s.lines)[0]||s.route))
+    if(this.prev!=='watch'&&['couriers','network'].includes(page))this.selected=this.g.receipt?.id??(this.g.line?s.route:+(Object.keys(s.lines)[0]||s.route))
    }
    dismissChoice()
    this.element.hidden=!this.open
@@ -67,6 +72,7 @@ export class Panels{
    const prevFocus=keep?markFocus(this.element):undefined
    let body=''
    switch(this.page){
+    case 'watch':body=this.feed.content();break
     case 'build':case 'edit':body=this.workshop.content();break
     case 'result':body=this.result();break
     case 'upgrades':body=this.upgrades();break
@@ -84,7 +90,7 @@ export class Panels{
     case 'score':body=this.library.score();break
     default:body=this.header('Flight manual','book-open','Sky Relay')+this.controls()
    }
-   this.element.innerHTML=`<section class="${this.workshop.active?'survey-plane':'panel'} ${this.page}" role="dialog" aria-modal="true" aria-label="${escapeText(this.page)}">${body}</section>${legend(this.workshop.active,body.includes('class="tabrow"'))}`
+   this.element.innerHTML=`<section class="${this.feed.active?'delivery-camera':this.workshop.active?'survey-plane':'panel'} ${this.page}" role="dialog" aria-modal="true" aria-label="${escapeText(this.page)}">${body}</section>${this.feed.active?'':legend(this.workshop.active,body.includes('class="tabrow"'))}`
    enhanceChoices(this.element)
    const list=$<HTMLElement>('.scroll',this.element)
    if(scroll&&list) list.scrollTop=scroll
@@ -144,7 +150,7 @@ export class Panels{
     ${attach?'':'<p class="warn">Requires '+(s.opened.some(id=>Math.floor(id/10)>=u.sector)?'Route memory':sectors[u.sector]?.name??'a later sector')+'</p>'}
     <div class="row units">${[1,10,100,1000].map(n=>btn('count:'+n,'×'+n,'sm '+(n===this.buyCount?'':'ghost'))).join('')}${deployButton}</div>
     ${full?'<p class="warn">Not enough bays. Upgrade hangar capacity or select a smaller group.</p>':''}
-    <div class="row wrap">${btn('edit:'+this.selected,'3D editor','sm ghost',false,'waypoints')+btn('network','Network','sm ghost',false,'network')}</div>
+    <div class="row wrap">${btn('edit:'+this.selected,'3D editor','sm ghost',false,'waypoints')+btn('network','Network','sm ghost',false,'network')+(l.active&&l.fleet.some((n,i)=>n&&allowed(s,l,i))?btn('watch:'+this.selected,'Courier cam','sm ghost',false,'eye'):'')}</div>
     </div></div></div>`
  }
  // Update affordability while a panel is open, without replacing focused

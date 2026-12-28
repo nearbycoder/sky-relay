@@ -18,6 +18,9 @@ const hidden=new T.Matrix4().makeTranslation(0,-4096,0)
 export class Sightline {
  private batches=new Map<T.Object3D,Cluster>()
  private moving=new Set<T.Mesh>()
+ private orbs=new Map<T.Object3D,number>()
+ private segment=new T.Line3()
+ private centre=new T.Vector3()
  private mask=new Set<Prop>()
  private tick=0
  private ray=new T.Ray()
@@ -45,8 +48,10 @@ export class Sightline {
    }
    if(cluster.cells.size)this.batches.set(parent,cluster)
  }
+ orb(group:T.Object3D,radius:number){this.orbs.set(group,radius)}
  rotor(mesh:T.Mesh){this.moving.add(mesh)}
  release(node:T.Object3D){
+   this.orbs.delete(node)
    this.batches.delete(node)
    if(node instanceof T.Mesh)this.moving.delete(node)
    if(node instanceof T.InstancedMesh)for(const prop of this.mask)if(prop.mesh===node)this.mask.delete(prop)
@@ -63,6 +68,14 @@ export class Sightline {
     // isolation consumes its dirty flag before a rebased chunk's instances
     // have inherited the translation.
     stage.updateMatrixWorld()
+    // A large emissive sphere has several independent rings and a halo.
+    // Cull the complete group together when an orbiting lens passes inside.
+    this.segment.set(cam.position,at)
+    for(const [group,radius] of this.orbs){
+      const centre=this.centre.setFromMatrixPosition(group.matrixWorld)
+      this.segment.closestPointToPoint(centre,true,this.hit)
+      group.visible=free||this.hit.distanceToSquared(centre)>radius*radius
+    }
     const frame=++this.tick,ray=this.ray
     if(!free)for(const {parent,cells} of this.batches.values()){
        if(!this.visible(parent,stage))continue

@@ -1,11 +1,14 @@
 // Exercise a local build or the deployed site, relying entirely on the visible UI.
-import { chromium, expect } from '@playwright/test'
+import { chromium, firefox, webkit, expect } from '@playwright/test'
 import { mkdir } from 'node:fs/promises'
 const base = new URL((process.argv[2] || 'http://127.0.0.1:5218/sky-relay/').replace(/\/?$/, '/'))
-const browser = await chromium.launch({
+const name=process.env.RELAY_BROWSER||'chromium'
+const engine={chromium,firefox,webkit}[name]
+if(!engine)throw Error('RELAY_BROWSER must be chromium, firefox or webkit')
+const browser=await engine.launch(engine===chromium?{
   channel:process.env.CI ? undefined : 'chromium',
   args:['--enable-unsafe-swiftshader','--ignore-gpu-blocklist']
-})
+}:{})
 await mkdir('build',{recursive:true})
 const errors=[]
 const p=await browser.newPage({viewport:{width:1440,height:900}})
@@ -34,7 +37,7 @@ try{
  await p.locator('#loading').waitFor({state:'detached'})
  await expect(p.locator('#hud .location')).toContainText('Sunrise Steps')
  expect(await p.evaluate(()=>'relay' in window)).toBe(false)
- await p.screenshot({path:'build/production.png'})
+ await p.screenshot({path:'build/'+name+'-production.png'})
  // Hold forward and time four ordinary jumps against the in-game stopwatch.
  await p.keyboard.down('w')
  await p.evaluate(()=>new Promise((resolve,reject)=>{
@@ -62,7 +65,7 @@ try{
  await p.locator('#reward [data-act="fastdeploy"]').click()
  await expect(p.locator('#rate')).not.toHaveText('+0/s')
  const rate=await p.locator('#rate').innerText()
- await p.screenshot({path:'build/production-fork.png'})
+ await p.screenshot({path:'build/'+name+'-production-fork.png'})
  await p.reload()
  await p.locator('#hud .location').waitFor()
  await p.locator('#loading').waitFor({state:'detached'})
@@ -79,7 +82,7 @@ try{
  expect(errors).toEqual([])
  console.log('First delivery, both fork markers, Double jump, Runner, save and Graphics verified.',rate)
 } catch(e){
- await p.screenshot({path:'build/production-failure.png'}).catch(()=>{})
+ await p.screenshot({path:'build/'+name+'-production-failure.png'}).catch(()=>{})
  console.error(errors)
  throw e
 } finally{

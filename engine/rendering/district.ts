@@ -147,14 +147,16 @@ export class District{
     }
    }
    if(id===7){
-     const center:Vec=[fx+29,fy+32,north-5]
-     shape(parent,new T.SphereGeometry(9.16,42,30),new T.MeshBasicMaterial({color:0x06061a,fog:false}),...center)
+     const anomaly=new T.Group()
+     anomaly.position.set(fx+29,fy+32,north-5)
+     parent.add(anomaly);lib.sight.orb(anomaly,28)
+     shape(anomaly,new T.SphereGeometry(9.16,42,30),new T.MeshBasicMaterial({color:0x06061a,fog:false}))
      for(let j=0;j<7;j++){
-       const torus=shape(parent,new T.TorusGeometry(9.2+j*1.77,j===0?0.34:0.079,8,108),new T.MeshBasicMaterial({color:new T.Color(j%2?0xbd65ff:0xff91f6).multiplyScalar(2.33),fog:false}),...center)
+       const torus=shape(anomaly,new T.TorusGeometry(9.2+j*1.77,j===0?0.34:0.079,8,108),new T.MeshBasicMaterial({color:new T.Color(j%2?0xbd65ff:0xff91f6).multiplyScalar(2.33),fog:false}))
        torus.rotation.set(0.02+j*0.177,0.06+j*0.05,0)
        this.moving.push({obj:torus,speed:0.031*(j+1),axis:'y'})
      }
-     billboard(parent,halo,center[0],center[1],center[2]-7,55,55,0.95,true)
+     billboard(anomaly,halo,0,0,-7,55,55,0.95,true)
    }
    if(id===6)chrono(fx+(route.id%2?-1:1)*36,fy+14,north+11,33)
    if(id>=3&&id!==4){

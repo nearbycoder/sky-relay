@@ -36,7 +36,7 @@ type Fn=(...args:number[])=>number
 type Lib=Record<`relay_${string}`,Fn>&{memory:WebAssembly.Memory,blood_alloc:Fn,__wasm_call_ctors:Fn}
 export class Core{
  static active:Core
- private constructor(readonly lib:Lib) {
+ private constructor(readonly lib:Lib,private module:WebAssembly.Module) {
   this.region=lib.blood_alloc(65536*8,16) >>> 0
   if(!this.region)throw Error("Could not allocate simulation memory")
   this.player=this.view(0,40)
@@ -56,8 +56,15 @@ export class Core{
    const result=await WebAssembly.instantiate(source,{})
    const lib=result.instance.exports as unknown as Lib
    lib.__wasm_call_ctors?.()
-   const core=new Core(lib)
+   const core=new Core(lib,result.module)
    Core.active=core;return core
+ }
+ // A second view can stream a remote route without moving the pilot or
+ // invalidating typed array views held by the active simulation.
+ fork(){
+   const lib=new WebAssembly.Instance(this.module,{}).exports as unknown as Lib
+   lib.__wasm_call_ctors?.()
+   return new Core(lib,this.module)
  }
  // One allocation up front. No allocations in the frame loop.
  private region:number

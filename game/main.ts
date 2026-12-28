@@ -4,6 +4,7 @@ import './ui/panels.css'
 import './ui/tools.css'
 import './ui/workshop.css'
 import './ui/input.css'
+import './ui/courier-camera.css'
 import { MenuInput } from './ui/navigation'
 import { loadOptions,saveOptions } from './ui/settings'
 import { Commands } from './ui/commands'
@@ -60,6 +61,24 @@ async function main(){
   const delegate=(act:string)=>void commands.run(act).catch(e=>{if(e?.name!=='AbortError')hud.toast(e.message||'Could not finish that action.',4300)})
   if(commands.busy)return
   if(a==='key'){delegate(action);return}
+  if(a==='watch'){
+    const feed=panels.feed
+    const type=panels.page==='couriers'?panels.type:-1
+    if(!feed.camera.open(+k,type))return
+    feed.from=panels.page
+    show('watch')
+    return
+  }
+  if(panels.feed.active){
+    const feed=panels.feed,cam=feed.camera
+    if(['camBack','padBack','close','menu'].includes(a)){show(feed.from);return}
+    if(a==='camMove'){feed.chooseUnit(cam.selection.index+Number(k));return}
+    if(a==='camSolo'||a==='camWide'){
+      if(a==='camSolo')cam.selection.solo=!cam.selection.solo
+      else cam.overview()
+      panels.draw(true);return
+    }
+  }
   if(a==='padBack'){
     if(panels.page==='confirm')delegate('cancel')
     else if(panels.page==='edit')show('network')
@@ -131,11 +150,18 @@ async function main(){
  })
  document.addEventListener('change',e=>{
    const target=e.target as HTMLSelectElement
+   if(panels.feed.active&&target.dataset.camera){
+      if(panels.feed.select(target))panels.draw(true)
+      return
+   }
    commands.change(target)
    if(target.dataset.field==='line'){panels.selected=+target.value;panels.draw(true)}
  })
  document.addEventListener('input',e=>{
-   if(e.target instanceof HTMLInputElement&&e.target.type==='range')commands.change(e.target)
+   if(e.target instanceof HTMLInputElement&&e.target.type==='range'){
+     if(panels.feed.active&&e.target.dataset.camera)panels.feed.select(e.target)
+     else commands.change(e.target)
+   }
  })
  let hiddenAt=0,saveAt=performance.now(),lastRev=g.revision,awardAt=0
  let clock=performance.now(),acc=0,menuClock=0,lastThreshold=0
@@ -223,7 +249,8 @@ async function main(){
    }
    if((now-saveAt>10000||lastRev!==g.revision&&now-saveAt>480)&&!store.protected)persist()
    mixer.update(dt,population(g.state),g.route.sector,panels.open)
-   if(panels.workshop.active)panels.workshop.plan.tick(dt)
+   if(panels.feed.active)panels.feed.tick(dt)
+   else if(panels.workshop.active)panels.workshop.plan.tick(dt)
    else if(!panels.open||g.result||view.freeCamera){
     view.frame(g,dt,panels.open&&!g.result,panels.open?1:Math.max(0,Math.min(1,acc/STEP)));hud.tick(dt,controls.gamepad)
    }

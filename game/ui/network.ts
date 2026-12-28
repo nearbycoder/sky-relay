@@ -21,7 +21,7 @@ export class Network{
   const total=population(s)
   const cap=capacity(s),util=total/cap
   const summary=stats(s.rates.slice(0,4).map((rate,i)=>[resources[i],format(rate,o.notation)+'/s']))
-  const overview=`<div class="spread network-vitals"><span>${icon('bot',16)}${total} / ${cap} deployed</span><span>${icon('workflow',16)}${activeLines(s)} online</span><span>${icon('radio-tower',16)}${prod.linked} under par</span><strong>${Math.round(util*100)}% full</strong></div>`
+  const overview=`<div class="spread network-vitals"><span>${icon('bot',16)}${total} / ${cap} deployed</span><span>${icon('workflow',16)}${activeLines(s)} online</span><span>${icon('radio-tower',16)}${prod.linked} ${s.observatories.includes(3)?'linked':'under par'}</span><strong>${Math.round(util*100)}% full</strong></div>`
   let body=''
   const all=this.options
   if(!all.length)body=empty('waypoints','No recordings yet','Land in a glowing ring. Your best crossing becomes a path any compatible courier can learn.')
@@ -57,7 +57,7 @@ export class Network{
       <strong>${currency(r.resource,19)}${format(current,o.notation)}/s</strong></div>
       ${stats([['Mean cycle',cycle?cycle.toFixed(2)+' s':'—'],['Par pace',efficiency+'%'],['Per courier',format(perBot,o.notation)+'/s'],['Payback',payback]])}
       <div class="row wrap">${btn('edit:'+id,'3D editor','sm',false,'waypoints')+btn('assign:'+id,'Assign','sm ghost',false,'bot')+btn('pauseLine:'+id,l.active?'Pause':'Resume','sm ghost',false,l.active?'pause':'play')}
-       ${btn('travel:'+id,'Travel','sm ghost',false,'compass')}</div>
+       ${btn('travel:'+id,'Travel','sm ghost',false,'compass')+(current>ZERO/2?btn('watch:'+id,'Courier cam','sm ghost',false,'eye'):'')}</div>
      </article>`
     }).join('')+'<p class="footnote">Raw line output precedes conversion and transfers. Payback estimates the next Energy courier at the current average rate.</p>'
   }

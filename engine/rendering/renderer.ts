@@ -243,7 +243,9 @@ export class Viewport{
    if(!paused)this.t+=dt
    const t=this.t,pos=g.renderPosition(alpha)
    if(!this.freeCamera)this.follow(g,dt,pos)
-   this.pilot.update(p,t,paused?0:dt,pos)
+   if(this.world.inspection){
+     this.pilot.group.visible=this.pilot.shadow.visible=false
+   }else this.pilot.update(p,t,paused?0:dt,pos)
    this.light.target.position.set(pos[0],pos[1],pos[2]-6)
    this.light.position.copy(this.light.target.position).add(this.sun)
    if(this.tintRemaining>0){
@@ -254,7 +256,7 @@ export class Viewport{
    this.land.tick(t,paused?0:dt,!!g.line)
    this.world.tick(g,t,paused?0:dt,this.camera,this.network||this.options.trails,this.freeCamera)
    this.chest.set(pos[0],pos[1]+1.12,pos[2])
-   this.lib.sight.resolve(this.stage,this.camera,this.chest,this.freeCamera)
+   this.lib.sight.resolve(this.stage,this.camera,this.chest,this.freeCamera&&!this.world.inspection)
    this.fx.tick(t)
    this.lights.render(this.options.quality)
    this.lastSecond+=dt;this.fpsCount++

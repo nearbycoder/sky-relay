@@ -9,6 +9,7 @@ import { sectors } from '../../worlds/climate'
 import { Course } from './level'
 import { District } from './district'
 import { Fleet } from './pilot'
+import type { Selection } from './courier'
 import { lane } from '../../worlds/topology'
 
 function distant(root:T.Group,lib:Library,a:Span){
@@ -62,7 +63,7 @@ class Chunk{
    this.fleet=new Fleet(group,this.lib,this.span.id)
 
  }
- tick(g:Session,t:number,dt:number,cam:T.Camera,show:boolean,free:boolean,isolated:number){
+ tick(g:Session,t:number,dt:number,cam:T.Camera,show:boolean,free:boolean,inspection?:Selection){
    const a=this.span
    this.root.position.fromArray(a.offset)
    const end=a.r.blocks[a.r.finish].at
@@ -85,8 +86,7 @@ class Chunk{
    }
    this.course!.tick(t,g,cam,!free,a)
    this.district?.tick(g,t,dt,a.id)
-   this.fleet!.isolated=isolated
-   this.fleet!.tick(g,t,cam,show,a)
+   this.fleet!.tick(g,t,cam,show,a,inspection)
  }
  release(){disposeTree(this.root,this.lib)}
 }
@@ -94,7 +94,7 @@ export class StreamingScene{
  chunks=new Map<number,Chunk>()
  private rev=-1
  private horizon?:Span
- isolated=-1
+ inspection?:Selection
  // Keep a constant light count to avoid shader recompilation whenever
  // a powered route enters the camera's range. The two closest lamps win.
  private pool=[new T.PointLight(0xffffff,0,12),new T.PointLight(0xffffff,0,12)]
@@ -163,7 +163,7 @@ export class StreamingScene{
     }
    }
    this.preview(g)
-   for(const chunk of this.chunks.values())chunk.tick(g,t,dt,cam,show,free,this.isolated)
+   for(const chunk of this.chunks.values())chunk.tick(g,t,dt,cam,show,free,this.inspection)
    this.illuminate(cam)
  }
 }

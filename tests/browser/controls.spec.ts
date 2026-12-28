@@ -74,6 +74,17 @@ test('Xbox input records a route, navigates menus, edits and returns control to 
  await expect(p.locator('.tabrow .active')).toHaveText('Transfers')
  await tap(p,1)
  await expect(p.locator('.panel.network')).toBeVisible()
+ for(let i=0;i<10;i++){
+  const state=await p.evaluate(()=>[document.activeElement?.getAttribute('data-act'),!!document.activeElement?.closest('.throughput')])
+  if(state[0]==='watch:0')break
+  await tap(p,state[1]?15:13)
+ }
+ await expect(p.locator('[data-act="watch:0"]')).toBeFocused()
+ await tap(p,0)
+ await expect(p.locator('#pod-mark')).toBeVisible()
+ await expect(p.locator('.cam-guide .x-B')).toBeVisible()
+ await tap(p,1)
+ await expect(p.locator('.panel.network')).toBeVisible()
  await tap(p,1)
  await expect(p.locator('#screen')).toBeHidden()
  await tap(p,14)

@@ -42,3 +42,5 @@ Controller and touch work drew on the readable silhouettes in [Saltwind Passageâ
 The [Kelp Forest options panel](https://opengame.io/gui?set=kelp-forest-oxygen-run&screen=holographic-options-panel) informed the separate highlights for a focused option and an already selected option. The same custom combobox implementation serves the community board and every in-game chooser.
 
 I used the [Autumn Ridge completion HUD](https://opengame.io/gui?set=autumn-ridge-reclamation&screen=bunker-quest-complete-banner-and-co-op-team-hud) and the [Highland party quest banner](https://opengame.io/gui?set=highland-party-engagement&screen=quest-complete-banner) to study how rewards and mission messages share a screen. Sky Relay keeps the landing clear by placing its radio dispatches under the timer.
+
+The [Payload Corner Hold replay HUD](https://opengame.io/gui?set=payload-corner-hold&screen=elimination-replay-hud) and [Apex Ledger telemetry](https://opengame.io/gui?set=apex-ledger&screen=telemetry) informed the live courier camera. Its lower strip shows a single delivery cycle and the return interval. The marker follows the actual sampled unit in the world.

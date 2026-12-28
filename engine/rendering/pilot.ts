@@ -4,6 +4,7 @@ import { clamp,type View,type Vec } from '../core'
 import type { Span } from '../../worlds/stream'
 import type { Session } from '../../game/session'
 import { couriers,performanceFor,allowed } from '../../game/automation/network'
+import { courierPose,densityFor,type Itinerary,type Selection } from './courier'
 
 const shadowMap=()=>radial('#10233e',0.42)
 export class Pilot{
@@ -77,10 +78,9 @@ export class Pilot{
 }
 export class Fleet{
  root=new T.Group();version=-1
- groups:{type:number;near:T.InstancedMesh;far:T.InstancedMesh;count:number;period:number;recall:number;pace:number;wait:number;plan:{path:number[];seconds:number}}[]=[]
- route:T.Line|null=null;phases=0
+ groups:(Itinerary&{near:T.InstancedMesh;far:T.InstancedMesh;count:number})[]=[]
+ route:T.Line|null=null
  private matrix=new T.Object3D()
- isolated=-1
  private lastFar=-1
  constructor(parent:T.Group,private lib:Library,private id:number){parent.add(this.root)}
  rebuild(g:Session){
@@ -91,7 +91,7 @@ export class Fleet{
   if(!l)return
   l.fleet.forEach((n,i)=>{
     if(!n||!l.active||!allowed(g.state,l,i))return
-    const {cycle,recall,pace,wait,plan}=performanceFor(g.core,g.state,this.id,l,i)
+    const {cycle,recall,pace,plan}=performanceFor(g.core,g.state,this.id,l,i)
     const u=couriers[i]
     // Give each model its own flight altitude. A very dense running line
     // turns into multiple streams, with a bounded number of representatives.
@@ -101,14 +101,14 @@ export class Fleet{
     near.frustumCulled=far.frustumCulled=false
     near.castShadow=true
     this.root.add(near,far)
-    this.groups.push({type:i,near,far,count,period:cycle,recall,pace,wait,plan})
+    this.groups.push({type:i,near,far,count,cycle,recall,pace,plan})
   })
   const vertices=[]
   for(let i=0;i<l.best.path.length;i+=5)vertices.push(vec(l.best.path[i+1],l.best.path[i+2]+0.68,l.best.path[i+3]))
   this.route=new T.Line(new T.BufferGeometry().setFromPoints(vertices),new T.LineDashedMaterial({color:[0x26fff0,0xffba3d,0x9b98ff,0xff7ed5][this.id%4],transparent:true,opacity:0.8,dashSize:0.75,gapSize:0.32}))
   this.route.computeLineDistances();this.root.add(this.route)
  }
- tick(g:Session,t:number,cam:T.Camera,show:boolean,span:Span){
+ tick(g:Session,t:number,cam:T.Camera,show:boolean,span:Span,selection?:Selection){
   this.rebuild(g)
   if(this.route)this.route.visible=show
   const l=g.state.lines[this.id]
@@ -116,35 +116,23 @@ export class Fleet{
   if(span.row!==0&&t-this.lastFar<0.083)return
   this.lastFar=t
   const obj=this.matrix
-  const density=clamp((l.fleet.reduce((a,b)=>a+b,0)-12)/165,0,1)
+  const density=densityFor(l)
   for(const group of this.groups){
-    const {type,near,far,count,period,pace,recall}=group
-    near.visible=far.visible=this.isolated<0||this.isolated===type
+    const {type,near,far,count}=group
+    const target=selection&&selection.id===this.id&&selection.type===type?selection:undefined
+    near.visible=far.visible=!selection?.solo||!!target
     if(!near.visible)continue
     let a=0,b=0
-    for(let j=0;j<count;j++){
-      const phase=(t+type*0.6+j/count*period)%period
-      const u=phase*pace
-      const moving=Math.min(group.plan.seconds,u)
-      const pt=g.core.sample(group.plan.path,moving)
-      const angle=j*2.39996+type*0.6
-      const lateral=1.06+0.17*(j%4)+density*(0.7+(j%5)*0.51)
-      const x=pt[0]+Math.cos(angle)*lateral
-      const y=pt[1]+1.04+0.18*Math.sin(4.2*t+j)+(count>5?(j%4)*0.39:0)+density*(type*0.66+(j%3)*0.34)
-      const z=pt[2]+Math.sin(angle)*lateral
-      obj.position.set(x,y,z)
-      const yaw=Math.atan2(pt[3],pt[5])
-      let size=0.8-0.24*density
-      if(phase>period-recall){
-       const f=(phase-period+recall)/recall
-       obj.position.lerp(vec(0.98*Math.cos(angle),1+density*type*0.8,0.24),f)
-       obj.position.y+=(5.1+density*type*0.52)*Math.sin(f*Math.PI)
-       obj.position.x+=Math.sin(f*Math.PI)*density*(type%2?1:-1)*(4+type*0.66)
-       size*=0.66
-      }
-      obj.rotation.set(0.11+0.074*Math.cos(t*5+j),phase>period-recall?0:yaw,0.126*Math.sin(j+3.3*t))
-      obj.scale.setScalar(size);obj.updateMatrix()
-      if(span.row===0&&a<near.instanceMatrix.count&&obj.position.distanceToSquared(cam.position)<340)near.setMatrixAt(a++,obj.matrix)
+    const total=l.fleet[type]
+    // Draw the selected individual first, even if they would normally fall
+    // between samples in a very large fleet. Keep the instance budget fixed.
+    const selected=target?Math.floor(target.index*count/total):-1
+    const limit=selection?.solo?1:count
+    for(let j=0;j<limit;j++){
+      const slot=j===selected?0:j
+      const unit=target&&j===0?target.index:Math.ceil(slot*total/count)
+      courierPose(g.core,group,unit,total,density,t,obj)
+      if((target&&j===0)||(span.row===0&&a<near.instanceMatrix.count&&obj.position.distanceToSquared(cam.position)<340))near.setMatrixAt(a++,obj.matrix)
       else far.setMatrixAt(b++,obj.matrix)
     }
     near.count=a;far.count=b;near.instanceMatrix.needsUpdate=true;far.instanceMatrix.needsUpdate=true

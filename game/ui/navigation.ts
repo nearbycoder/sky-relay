@@ -112,8 +112,13 @@ export class MenuInput implements PadNavigation{
      }
      return
    }
-   if(op==='zoom'){if(p.workshop.active)p.workshop.plan.reset();return}
+   if(op==='zoom'){
+     if(p.workshop.active)p.workshop.plan.reset()
+     if(p.feed.active)p.feed.camera.reset()
+     return
+   }
    if(op==='switch'){
+     if(p.feed.active){this.dispatch('camMove:'+(fast?1:-1));return}
      if(p.workshop.active){
        const workshop=p.workshop,n=workshop.plan.points.length
        if(n)this.dispatch('point:'+((workshop.focus+(fast?1:-1)+n)%n))
@@ -127,6 +132,12 @@ export class MenuInput implements PadNavigation{
  }
  analog(x:number,y:number,delta:number,dt:number){
   if(scrollChoice(y*dt*570))return
+  if(this.panels.feed.active){
+    const camera=this.panels.feed.camera
+    camera.orbit(x*dt*340,y*dt*270)
+    if(delta)camera.scale(delta*dt*740)
+    return
+  }
   if(this.panels.workshop.active){
     const plan=this.panels.workshop.plan
     plan.orbit(dt*x*330,dt*y*295)
