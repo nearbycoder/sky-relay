@@ -102,19 +102,24 @@ export class Landscape {
     water.wrapS = water.wrapT = T.RepeatWrapping
     water.repeat.set(1, 3)
     this.water = water
-    const fallmat = new T.MeshBasicMaterial({
+    const fallmat = {
       map: water,
       side: T.DoubleSide,
       transparent: true,
       opacity: 0.87,
-    })
+      depthWrite: false,
+    }
     const mist = radial('#edfaff', 0.43)
     function falls(x: number, y: number, z: number, w: number, ang: number) {
-      const m = shape(parent, unitPanel, fallmat, x, y - 17, z)
+      const m = shape(parent, unitPanel, new T.MeshBasicMaterial(fallmat), x, y - 17, z)
+      m.name = 'Waterfall'
       m.scale.set(w, 34, 1)
       m.rotation.y = ang
-      billboard(parent, mist, x, y - 21.8, z, w * 3.3, 13, 0.74)
-      billboard(parent, mist, x, y - 1, z, w * 1.6, 1.6, 0.68, true)
+      lib.sight.waterfall(
+        m,
+        billboard(parent, mist, x, y - 21.8, z, w * 3.3, 13, 0.74),
+        billboard(parent, mist, x, y - 1, z, w * 1.6, 1.6, 0.68, true),
+      )
     }
     function blossom(x: number, y: number, z: number, a: number) {
       const h = 0.128 + rng() * 0.574

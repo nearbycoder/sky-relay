@@ -18,6 +18,7 @@ const hidden = new T.Matrix4().makeTranslation(0, -4096, 0)
 export class Sightline {
   private batches = new Map<T.Object3D, Cluster>()
   private moving = new Set<T.Mesh>()
+  private falls = new Map<T.Object3D, { material: T.Material; opacity: number }[]>()
   private orbs = new Map<T.Object3D, number>()
   private segment = new T.Line3()
   private centre = new T.Vector3()
@@ -91,11 +92,18 @@ export class Sightline {
   orb(group: T.Object3D, radius: number) {
     this.orbs.set(group, radius)
   }
+  waterfall(sheet: T.Mesh<T.BufferGeometry, T.Material>, ...spray: T.Sprite[]) {
+    this.falls.set(
+      sheet,
+      [sheet, ...spray].map(({ material }) => ({ material, opacity: material.opacity })),
+    )
+  }
   rotor(mesh: T.Mesh) {
     this.moving.add(mesh)
   }
   release(node: T.Object3D) {
     this.orbs.delete(node)
+    this.falls.delete(node)
     this.batches.delete(node)
     if (node instanceof T.Mesh) this.moving.delete(node)
     if (node instanceof T.InstancedMesh)
@@ -120,6 +128,23 @@ export class Sightline {
       const centre = this.centre.setFromMatrixPosition(group.matrixWorld)
       this.segment.closestPointToPoint(centre, true, this.hit)
       group.visible = free || this.hit.distanceToSquared(centre) > radius * radius
+    }
+    // A translucent waterfall and its two layers of spray can together
+    // hide the pilot. Soften them as the lens-to-pilot segment approaches
+    // the vertical cylinder around the sheet, including a rebased island.
+    const eye = cam.position,
+      dx = at.x - eye.x,
+      dz = at.z - eye.z
+    const span = dx * dx + dz * dz
+    for (const [mesh, parts] of this.falls) {
+      const c = this.centre.setFromMatrixPosition(mesh.matrixWorld)
+      const x = c.x - eye.x,
+        z = c.z - eye.z
+      const along = span > 0 ? T.MathUtils.clamp((x * dx + z * dz) / span, 0, 1) : 0
+      const horizontal = Math.hypot(x - dx * along, z - dz * along) - mesh.scale.x / 2
+      const vertical = Math.max(c.y - Math.max(eye.y, at.y), Math.min(eye.y, at.y) - c.y) - mesh.scale.y / 2
+      const fade = free ? 1 : 0.04 + 0.96 * T.MathUtils.smoothstep(Math.max(horizontal, vertical), 0.2, 2.4)
+      for (const { material, opacity } of parts) material.opacity = fade * opacity
     }
     const frame = ++this.tick,
       ray = this.ray

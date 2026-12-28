@@ -364,7 +364,7 @@ async function main() {
     for (const e of g.events) {
       mixer.sound(e.type)
       controls.feedback(e.type)
-      if (e.text) hud.toast(e.text)
+      if (e.text) hud.toast(e.text, e.type === 'secret' ? 3600 : undefined)
       if (e.position) view.fx.burst(e.position, e.type, view.t)
       if (e.type === 'respawn' || e.type === 'travel') view.resetCamera()
       if (e.type === 'fall' && settings.motion) {
@@ -387,7 +387,7 @@ async function main() {
       }
     }
     g.events.length = 0
-    if (!panels.open && now > awardAt && g.pendingAwards.length && !g.receipt) {
+    if (!panels.open && now > awardAt && g.pendingAwards.length && !g.receipt && !hud.showingToast) {
       const count = g.pendingAwards.length
       hud.toast('Award · ' + g.pendingAwards.shift() + (count > 1 ? '  +' + (count - 1) + ' more' : ''), 2450)
       g.pendingAwards = []

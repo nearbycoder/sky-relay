@@ -134,3 +134,71 @@ test('interrupted writes, corrupted snapshots and offline time recover on the ne
   expect(report.paid).toBeLessThanOrEqual(report.elapsed)
   expect(report.gained && report.recovered).toBe(true)
 })
+
+test('the first hidden workshop shows its upgrade before the award and keeps it on reload', async ({
+  page: p,
+}) => {
+  await p.clock.install()
+  await launch(p)
+  await opening(p)
+  await p.locator('#reward [data-act="rerun"]').click()
+  await p.clock.pauseAt(new Date((await p.evaluate(() => Date.now())) + 4500))
+  try {
+    // These are key edges against the running game clock. Turn right over
+    // the second landing, double jump to the cache, then climb the spillway.
+    const input: [number, string, boolean][] = [
+      [0, 'w', true],
+      [700, 'Space', true],
+      [1160, 'Space', false],
+      [1540, 'Space', true],
+      [2000, 'Space', false],
+      [2100, 'w', false],
+      [2100, 'd', true],
+      [2500, 'Space', true],
+      [2800, 'Space', false],
+      [2850, 'Space', true],
+      [2970, 'Space', false],
+      [3400, 'w', true],
+      [3650, 'Space', true],
+      [3850, 'w', false],
+      [4110, 'Space', false],
+      [4200, 'w', true],
+      [4500, 'Space', true],
+      [4960, 'Space', false],
+      [5000, 'w', false],
+      [5000, 'd', false],
+    ]
+    let elapsed = 0
+    const advance = async (until: number) => {
+      while (elapsed < until) {
+        const step = Math.min(until - elapsed, 80)
+        await p.clock.fastForward(step)
+        elapsed += step
+      }
+    }
+    await p.clock.fastForward(50)
+    for (const [at, key, pressed] of input) {
+      await advance(at)
+      if (pressed) await p.keyboard.down(key)
+      else await p.keyboard.up(key)
+    }
+    await advance(5600)
+    const notice = p.locator('#toast')
+    await expect(notice).toContainText('Windthread found')
+    await p.clock.fastForward(2550)
+    await expect(notice).toContainText('4% of momentum')
+    await p.clock.fastForward(1300)
+    await expect(notice).toContainText('Award')
+    expect(await p.evaluate(() => window.relay.g.state.falls)).toBe(0)
+  } finally {
+    await p.clock.resume()
+  }
+  await p.reload()
+  await p.locator('#loading').waitFor({ state: 'detached' })
+  await p.locator('#hud [data-act=menu]').click()
+  await p.locator('[data-act=journal]').click()
+  await p.getByRole('button', { name: 'Hardware', exact: true }).click()
+  const wind = p.locator('.journal-body .skill.bought').filter({ hasText: 'Windthread' })
+  await expect(wind).toContainText('Spillway · 1/5')
+  await expect(wind).toContainText('4% of momentum')
+})

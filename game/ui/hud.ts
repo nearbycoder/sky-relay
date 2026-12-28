@@ -33,7 +33,7 @@ export function tokens(s: Session['state'], opts: Options) {
 }
 export class Hud {
   element = $('#hud')
-  toastEl = $('#toast')
+  private toastEl = $('#toast')
   lastRev = -1
   timeout = 0
   private amount = 0
@@ -244,6 +244,9 @@ export class Hud {
     $('#rate').textContent = '+' + format(s.rates[0], o.notation) + '/s'
     $('#stats').hidden = !o.fps
     this.lastRev = g.revision
+  }
+  get showingToast() {
+    return this.toastEl.classList.contains('shown')
   }
   toast(message: string, ms = 2300) {
     clearTimeout(this.timeout)
