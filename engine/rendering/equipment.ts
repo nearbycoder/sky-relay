@@ -13,7 +13,7 @@ export class Equipment {
  tether:T.Mesh
  relic?:T.Group
  id:number
- constructor(parent:T.Group,lib:Library,g:Session,r:Route=g.route){
+ constructor(parent:T.Group,lib:Library,g:Pick<Session,'state'|'route'>,r:Route=g.route){
   this.id=r.id
   const bright=new T.MeshBasicMaterial({color:new T.Color(0x39f9fc).multiplyScalar(2.3)})
   const lit=new T.MeshBasicMaterial({color:new T.Color(0xf789fc).multiplyScalar(2)})

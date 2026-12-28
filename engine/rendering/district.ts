@@ -83,7 +83,7 @@ export class District{
        this.moving.push({obj:hand,axis:'z',speed:j?-0.025:-0.31})
      }
    }
-   const columns=Math.min(7,Math.ceil(Math.abs(north)/22)+1)
+   const columns=Math.min(9,Math.max(1,Math.floor((Math.abs(north)-4)/23)))
    for(let i=0;i<columns;i++){
     for(const d of [-1,1]){
      const x=(d<0?west:east)+d*(2+rng()*5.6),y=rng()*3.14,z=5-(i+0.6)*23
@@ -147,7 +147,7 @@ export class District{
     }
    }
    if(id===7){
-     const center:Vec=[fx,fy+10,north-25]
+     const center:Vec=[fx+29,fy+32,north-5]
      shape(parent,new T.SphereGeometry(9.16,42,30),new T.MeshBasicMaterial({color:0x06061a,fog:false}),...center)
      for(let j=0;j<7;j++){
        const torus=shape(parent,new T.TorusGeometry(9.2+j*1.77,j===0?0.34:0.079,8,108),new T.MeshBasicMaterial({color:new T.Color(j%2?0xbd65ff:0xff91f6).multiplyScalar(2.33),fog:false}),...center)
@@ -156,7 +156,7 @@ export class District{
      }
      billboard(parent,halo,center[0],center[1],center[2]-7,55,55,0.95,true)
    }
-   if(id===6)chrono(fx,fy+12,north-20,38)
+   if(id===6)chrono(fx+(route.id%2?-1:1)*36,fy+14,north+11,33)
    if(id>=3&&id!==4){
      const dust=new T.BufferGeometry(),pts=[]
      for(let i=0;i<1740;i++)pts.push(rng()*234-117,rng()*96+7,-108+rng()*173)

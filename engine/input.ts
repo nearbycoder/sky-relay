@@ -1,4 +1,4 @@
-import {idle,type Input} from '../game/session'
+import {idle,type Input,type Session} from '../game/session'
 import {clamp,type Notation} from './core'
 import type {Viewport,VisualSettings} from './rendering/renderer'
 
@@ -91,6 +91,7 @@ export class Controls{
    })
  }
  orbit(x:number,y:number){
+   if(Math.abs(x)+Math.abs(y)>0.2)this.steeringDelay=1.5
    this.view.yaw-=x*0.006*this.opts.look
    this.view.pitch=clamp(this.view.pitch+y*(this.opts.invert?-1:1)*0.004*this.opts.look,-0.14,1.28)
  }
@@ -116,6 +117,18 @@ export class Controls{
     if(!b.pressed&&this.previous[i])this.down.delete(action)
   })
   this.previous=pad.buttons.map(b=>b.pressed)
+ }
+ private steeringDelay=0
+ steer(g:Session,dt:number){
+    this.steeringDelay-=dt
+    if(!this.opts.assist||this.drag||this.steeringDelay>0||this.down.has('ArrowLeft')||this.down.has('ArrowRight')||g.exploring)return
+    if(!this.down.has('forward')&&this.lookY>=-0.4&&(this.stick?.sy??0)>=-0.4)return
+    const i=g.p[6]-1
+    if(i<0||i>=g.route.finish||i===0&&g.route.id%10!==0||g.p[15]<0.08)return
+    const to=g.route.blocks[i+1].at
+    const angle=Math.atan2(g.p[0]-to[0],g.p[2]-to[2])
+    const diff=Math.atan2(Math.sin(angle-this.view.yaw),Math.cos(angle-this.view.yaw))
+    if(Math.abs(diff)<1.3)this.view.yaw+=diff*(1-Math.exp(-dt*2.62))
  }
  read(dt:number):Input{
   const is=(action:string)=>this.down.has(action)

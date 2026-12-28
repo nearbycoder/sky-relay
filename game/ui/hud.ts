@@ -19,7 +19,7 @@ export function round(action:string,label:string,symbol:string,size=20){
 export function key(name:string){return '<kbd>'+escapeText(name)+'</kbd>'}
 export function control(o:Options,name:Action){return key(pretty(o.keys[name]))}
 export function tokens(core:Core,s:Session['state'],opts:Options){
- return s.balances.map((b,i)=>i===0||b>ZERO/2||s.rates[i]>ZERO/2?`<span class="token" title="${resources[i]}">${currency(i,20)}<b>${format(b,opts.notation)}</b></span>`:'').join('')
+ return s.balances.map((b,i)=>i===0||b>ZERO/2||s.rates[i]>ZERO/2?`<span class="token" title="${resources[i]}">${currency(i,20)}<b data-wallet="${i}">${s.mode==='Sandbox'?'∞':format(b,opts.notation)}</b></span>`:'').join('')
 }
 export class Hud{
  element=$('#hud');toastEl=$('#toast')
@@ -131,7 +131,7 @@ export class Hud{
   else if(this.lastRev!==g.revision)this.refresh()
   this.amount+=(quantity(s.balances[0])-this.amount)*Math.min(1,dt*12)
   const cash=s.balances[0]>100||this.amount<0.005?s.balances[0]:Math.log10(this.amount)
-  $('#energy').textContent=format(cash,o.notation,1)
+  $('#energy').textContent=s.mode==='Sandbox'?'∞':format(cash,o.notation,1)
   $('#stats').textContent=o.fps?view.backend+' · '+Math.round(view.fps)+' FPS':''
   const info=fmtTime(g.elapsed)
   const clocks=$('#clock')
@@ -146,7 +146,7 @@ export class Hud{
     const extra=modeHint(s)
     $('#mode-hint').textContent=extra;$('#mode-hint').hidden=!extra
     $('#rate').title=activeLines(s)+' active production networks'
-    $('#bank').innerHTML=s.balances.map((b,i)=>i>0&&b>ZERO/2?`<span>${currency(i,18)}${format(b,o.notation,1)}</span>`:'').join('')
+    $('#bank').innerHTML=s.balances.map((b,i)=>i>0&&b>ZERO/2?`<span>${currency(i,18)}${s.mode==='Sandbox'?'∞':format(b,o.notation,1)}</span>`:'').join('')
     $('#btn-upgrades').classList.toggle('ready',skills.some(k=>!lockReason(s,k)&&s.balances[k.resource]>=skillCost(g.core,s,k)))
   }
   const terminal=dist(p,[-3.56,0,-1.38])<2.8&&!g.receipt

@@ -1,6 +1,14 @@
 import '../website/base.css'
 import './ui/hud.css'
 import './ui/panels.css'
+import './ui/tools.css'
+import './ui/workshop.css'
+import {loadOptions,saveOptions} from './ui/settings'
+import {Commands} from './ui/commands'
+import {SaveStore} from './saves/storage'
+import {catchUp} from './saves/offline'
+import {clocked,competitive,finishMode,parseChallenge,modeHint} from './modes'
+import {remember} from '../website/scores'
 import {Core,STEP,format,log} from '../engine/core'
 import {Viewport} from '../engine/rendering/renderer'
 import {Controls,defaults,type Options} from '../engine/input'
@@ -16,19 +24,26 @@ async function main(){
  const stage=(text:string)=>{$('#loadinfo').textContent=text}
  const canvas=$<HTMLCanvasElement>('#world')
  if(!window.WebAssembly)throw Error('This browser needs WebAssembly to run Sky Relay.')
- const settings=defaults()
+ const settings=loadOptions()
  const mixer=new Mixer(settings)
  const [core,view]=await Promise.all([Core.load(),Viewport.create(canvas,settings,stage)])
  stage('Aligning the stepping stones')
- const g=new Session(core,newGame())
- const hud=new Hud(g,view,settings),panels=new Panels(g,hud,settings)
+ const store=new SaveStore(core,msg=>hud?.toast(msg,4000))
+ const loaded=await store.init()
+ const g=new Session(core,loaded.state)
+ g.speedCap=settings.cap;g.refresh()
+ const hud:Hud=new Hud(g,view,settings),panels=new Panels(g,hud,settings,store)
  const controls=new Controls(view,settings,dispatch,()=>mixer.unlock())
+ const commands=new Commands(panels,controls,show)
  view.load(g);view.frame(g,0);hud.tick(0,false)
  const loading=$('#loading')
  loading.style.opacity='0';loading.style.pointerEvents='none';setTimeout(()=>loading.remove(),520)
  const focus=()=>canvas.focus({preventScroll:true})
  function show(page:string){
-   controls.clear();panels.show(page)
+   const wasEditing=panels.workshop.active
+   controls.clear();controls.capture=panels.settings.capture=undefined
+   panels.show(page)
+   if(wasEditing&&!panels.workshop.active)view.frame(g,0,true)
    if(!page)focus()
  }
  function restart(){
@@ -36,6 +51,13 @@ async function main(){
  }
  function dispatch(action:string){
   const [a,k]=action.split(':'),s=g.state
+  const delegate=(act:string)=>void commands.run(act).catch(e=>{if(e?.name!=='AbortError')hud.toast(e.message||'Could not finish that action.',4300)})
+  if(commands.busy)return
+  if(a==='key'){delegate(action);return}
+  if(panels.page==='confirm'&&!['confirm','cancel','enter','padNext','padPrev'].includes(a)){
+    if(a==='menu'||a==='close')delegate('cancel')
+    return
+  }
   if(a==='menu'){
     if(!panels.open)show('menu')
     else if(panels.page==='result')show('menu')
@@ -57,15 +79,15 @@ async function main(){
     return
   }
   if(a==='recenter'){view.resetCamera();return}
-  if(a==='hide'){settings.minimal=!settings.minimal;hud.mount();return}
+  if(a==='hide'){settings.minimal=!settings.minimal;saveOptions(settings);hud.mount();return}
   if(a==='fullscreen'){
     if(document.fullscreenElement)void document.exitFullscreen()
     else if(document.documentElement.requestFullscreen)void document.documentElement.requestFullscreen().catch(()=>hud.toast('Fullscreen is unavailable here.'))
     else hud.toast('Use your browser’s fullscreen control.')
     return
   }
-  if(a==='sound'){settings.sound=!settings.sound;if(settings.sound)mixer.unlock();hud.mount();return}
-  if(['upgrades','map','couriers','network','controls','build'].includes(a)){
+  if(a==='sound'){settings.sound=!settings.sound;if(settings.sound)mixer.unlock();saveOptions(settings);hud.mount();return}
+  if(['upgrades','map','couriers','network','controls','build','settings','journal'].includes(a)){
     if(panels.page===a){show(g.result?'result':'');return}
     if(a==='upgrades')panels.branch='Mobility'
     if(a==='couriers'){panels.type=0;panels.buyCount=1}
@@ -87,7 +109,7 @@ async function main(){
     const n=result?1:panels.buyCount
     if(g.deploy(result?s.route:panels.selected,result?0:panels.type,n))hud.toast(n===1?'Courier online':n+' couriers online',1400)
     else hud.toast('Check capacity, route abilities and Energy.')
-  }else return
+  }else{delegate(action);return}
   panels.draw(true)
  }
  document.addEventListener('fullscreenchange',()=>{view.resize();hud.mount()})
@@ -100,18 +122,49 @@ async function main(){
  })
  document.addEventListener('change',e=>{
    const target=e.target as HTMLSelectElement
+   commands.change(target)
    if(target.dataset.field==='line'){panels.selected=+target.value;panels.draw(true)}
  })
- document.addEventListener('visibilitychange',()=>{if(document.hidden&&!panels.open)show('menu');clock=performance.now()})
+ document.addEventListener('input',e=>{
+   if(e.target instanceof HTMLInputElement&&e.target.type==='range')commands.change(e.target)
+ })
+ let hiddenAt=0,saveAt=performance.now(),lastRev=g.revision,awardAt=0
+ const persist=()=>{
+   if(commands.busy||store.protected||document.hidden&&hiddenAt)return
+   void store.save(g.state)
+   lastRev=g.revision;saveAt=performance.now()
+ }
+ document.addEventListener('visibilitychange',()=>{
+   if(document.hidden){
+    controls.clear();persist();hiddenAt=Date.now()
+   }else if(hiddenAt){
+    const report=catchUp(core,g.state)
+    hiddenAt=0;g.refresh();clock=performance.now()
+    if(report&&report.elapsed>=60&&!['confirm','challenge'].includes(panels.page)){panels.library.offline=report;show('offline')}
+    persist()
+   }
+ })
+ window.addEventListener('pagehide',persist)
+ const challenge=parseChallenge(new URL(location.href).searchParams.get('challenge')||'')
+ if(challenge){await panels.library.load();panels.library.config=challenge;show('challenge')}
+ else if(loaded.offline&&loaded.offline.elapsed>=60){panels.library.offline=loaded.offline;show('offline')}
+ else if(store.warning)hud.toast(store.warning,6500)
+ if(!store.protected)persist()
  const flash=$('#flash')
  let clock=performance.now(),acc=0,menuClock=0
  function render(now:number){
    const dt=Math.min(0.12,Math.max(0,(now-clock)/1000))
-   clock=now;controls.pad(dt)
+   clock=now
+   if(document.hidden){requestAnimationFrame(render);return}
+   controls.pad(dt)
+   if(finishMode(g.state)){
+      remember(g.state);g.refresh();g.notify('best',undefined,g.position)
+      show('score');persist()
+   }
    if(!panels.open){
      acc+=dt
      while(acc+1e-9>=STEP){
-       g.tick(controls.read(STEP))
+       controls.steer(g,STEP);g.tick(controls.read(STEP))
        acc-=STEP
        if(g.result&&!g.continueJourney()){show('result');acc=0;break}
      }
@@ -119,12 +172,8 @@ async function main(){
      menuClock+=dt
      if(menuClock>=0.1){
        g.accrue(menuClock);menuClock=0
-       const balance=$('#screen .balance')
-       if(balance){
-         const nums=$$('b',balance)
-         let j=0
-         g.state.balances.forEach((n,i)=>{if((i===0||n>-1e29||g.state.rates[i]>-1e29)&&nums[j])nums[j++].textContent=format(n,settings.notation)})
-       }
+       if(g.ticks%120===0&&Object.values(g.state.lines).some(l=>l.threshold>0))g.refresh()
+       panels.wallet()
      }
    }
    for(const e of g.events){
@@ -138,13 +187,20 @@ async function main(){
     }
    }
    g.events.length=0
+   if(!panels.open&&now>awardAt&&g.pendingAwards.length&&!g.receipt){
+     const count=g.pendingAwards.length
+     hud.toast('Award · '+g.pendingAwards.shift()+(count>1?'  +'+(count-1)+' more':''),2450)
+     g.pendingAwards=[];mixer.sound('medal');awardAt=now+3500
+   }
+   if((now-saveAt>10000||lastRev!==g.revision&&now-saveAt>480)&&!store.protected)persist()
    mixer.update(dt,population(g.state),g.route.sector,panels.open)
-   if(!panels.open||g.result||view.freeCamera){
+   if(panels.workshop.active)panels.workshop.plan.tick(dt)
+   else if(!panels.open||g.result||view.freeCamera){
     view.frame(g,dt,panels.open&&!g.result);hud.tick(dt,controls.gamepad)
    }
    requestAnimationFrame(render)
  }
- if(import.meta.env.DEV)Object.assign(window,{relay:{g,hud,panels,view,controls,dispatch,settings}})
+ if(import.meta.env.DEV)Object.assign(window,{relay:{g,hud,panels,view,controls,dispatch,settings,store,commands}})
  requestAnimationFrame(render)
 }
 main().catch(err=>{

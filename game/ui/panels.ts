@@ -1,3 +1,12 @@
+import {Network} from './network'
+import {preview} from '../economy/preview'
+import {Workshop} from './workshop'
+import {Atlas} from './atlas'
+import {LibraryScreens} from './library'
+import {Settings} from './settings'
+import type {SaveStore} from '../saves/storage'
+import {competitive,modeHint} from '../modes'
+import {btn,cost,empty} from "./widgets"
 import {icon,asset,site,$,$$,escapeText} from '../../website/shared'
 import {format,fmtTime,quantity,log,ZERO} from '../../engine/core'
 import {type Options,pretty,type Action} from '../../engine/input'
@@ -9,26 +18,31 @@ import {sectors} from '../../worlds/climate'
 import {getRoute} from '../../worlds/routes'
 import {type Hud,control,key,round,tokens,currency} from './hud'
 
-export function btn(act:string,label:string,style='ghost',disabled=false,ic=''){
- return `<button class="action ${style}" data-act="${act}" ${disabled?'disabled':''}>${ic?icon(ic,18):''}${label}</button>`
-}
-export function cost(n:number,i:number,o:Options){
- return `<span class="token">${currency(i,18)}${format(n,o.notation,2)}</span>`
-}
-export function empty(symbol:string,title:string,note:string){
- return `<div class="empty">${icon(symbol,42)}<h3>${title}</h3><p>${note}</p></div>`
-}
 export class Panels{
  element=$('#screen')
  page='';prev=''
  branch:Branch='Mobility'
  type=0;selected=0;buyCount=1
- constructor(public g:Session,public hud:Hud,public opts:Options){}
+ network:Network
+ workshop:Workshop
+ atlas:Atlas
+ settings:Settings
+ library:LibraryScreens
+ constructor(public g:Session,public hud:Hud,public opts:Options,public store:SaveStore){
+  this.network=new Network(g,opts)
+  this.workshop=new Workshop(g,hud,opts);this.atlas=new Atlas(g,opts);this.settings=new Settings(opts,hud.view)
+  this.library=new LibraryScreens(g,store,opts)
+ }
  get open(){return !!this.page}
  show(page:string,keep=false){
    const s=this.g.state
    if(!keep){
     this.prev=this.page;this.page=page
+    if(page==='build')this.workshop.open(true)
+    else if(page==='edit')this.workshop.open(false,this.selected)
+    else if(this.workshop.active)this.workshop.close()
+    this.element.classList.toggle('survey',this.workshop.active)
+    if(page==='map')this.atlas.reset()
     if(['couriers','network'].includes(page))this.selected=this.g.line?s.route:+(Object.keys(s.lines)[0]||s.route)
    }
    this.element.hidden=!this.open
@@ -48,16 +62,26 @@ export class Panels{
    const prevFocus=keep?(document.activeElement as HTMLElement)?.dataset.act:null
    let body=''
    switch(this.page){
+    case 'build':case 'edit':body=this.workshop.content();break
     case 'result':body=this.result();break
     case 'upgrades':body=this.upgrades();break
     case 'couriers':body=this.couriers();break
-    case 'network':body=this.network();break
+    case 'network':body=this.header('Network','network','Production dashboard')+this.network.content();break
     case 'menu':body=this.menu();break
-    case 'map':body=this.map();break
+    case 'map':body=this.header('Skyways','map','Travel map')+this.atlas.map();break
+    case 'journal':body=this.header('Logbook','book-open','Ascension and discoveries')+this.atlas.journal();break
+    case 'settings':body=this.header('Settings','settings','Flight deck')+this.settings.content();break
+    case 'saves':body=this.header('Saves','save',this.store.driver+' · Slot '+this.store.slot)+this.library.slots();break
+    case 'modes':body=this.header('Play mode','gamepad-2','New journey')+this.library.modes();break
+    case 'challenge':body=this.header('Custom challenge','pencil-line','Dispatch desk')+this.library.challenge();break
+    case 'offline':body=this.library.report();break
+    case 'confirm':body=this.library.confirm();break
+    case 'score':body=this.library.score();break
     default:body=this.header('Flight manual','book-open','Sky Relay')+this.controls()
    }
-   this.element.innerHTML=`<section class="panel ${this.page}" role="dialog" aria-modal="true" aria-label="${escapeText(this.page)}">${body}</section>`
-   if(scroll) $('.scroll',this.element).scrollTop=scroll
+   this.element.innerHTML=`<section class="${this.workshop.active?'survey-plane':'panel'} ${this.page}" role="dialog" aria-modal="true" aria-label="${escapeText(this.page)}">${body}</section>`
+   const list=$<HTMLElement>('.scroll',this.element)
+   if(scroll&&list) list.scrollTop=scroll
    if(prevFocus)$$<HTMLButtonElement>('[data-act]',this.element).find(b=>b.dataset.act===prevFocus)?.focus({preventScroll:true})
  }
  result(){
@@ -83,10 +107,13 @@ export class Panels{
   const g=this.g,s=g.state,o=this.opts
   const tiles=skills.filter(k=>k.branch===this.branch).map(k=>{
    const lvl=rank(s,k.id),price=skillCost(g.core,s,k),why=lockReason(s,k)
-   const max=lvl===k.max,ready=!why&&s.balances[k.resource]+1e-9>=price
+   const max=lvl===k.max,ready=!why&&(s.mode==='Sandbox'||s.balances[k.resource]+1e-9>=price)
+   const detail=why||preview(g.core,s,k,o.notation)
+   const attr=why?'':' data-cost="'+price+'" data-resource="'+k.resource+'"'
+   const button=btn('buy:'+k.id,cost(price,k.resource,o),'sm',!ready,'plus').replace('<button','<button aria-label="Buy '+k.name+'"'+attr)
    return `<article class="skill ${max?'bought':ready?'buyable':''}"><div class="row"><div class="badge">${icon(k.icon,24)}</div><div><h3>${k.name}</h3><span class="sub">${max?'Equipped':k.max===1?'Ability':'Rank '+lvl+' / '+k.max}</span></div></div>
-    <p>${k.effect}</p><div class="spread"><small>${why||'Rank '+lvl+' → '+(lvl+1)}</small>
-    ${max?icon('check',21):btn('buy:'+k.id,cost(price,k.resource,o),'sm',!ready,'plus')}</div></article>`
+    <p>${k.effect}</p><div class="spread"><small class="${!why?'impact':''}">${detail}</small>
+    ${max?icon('check',21):button}</div></article>`
   }).join('')
   return this.header('Upgrades','chevrons-up','Relay terminal')+`<div class="tabrow">${branches.filter(b=>skills.some(k=>k.branch===b)).map(b=>`<button data-act="branch:${b}" class="${b===this.branch?'active':''}">${b}</button>`).join('')}</div>
   <div class="scroll"><div class="skillgrid">${tiles}</div></div>`
@@ -98,7 +125,10 @@ export class Panels{
    const price=deployCost(g.core,s,this.type,this.buyCount)
    const perf=performanceFor(g.core,s,this.selected,l,this.type)
    const attach=allowed(s,l,this.type)
-   const disabled=!attach||s.balances[0]+1e-9<price||population(s)+this.buyCount>capacity(s)
+   const full=population(s)+this.buyCount>capacity(s)
+   const disabled=!attach||s.mode!=='Sandbox'&&s.balances[0]+1e-9<price||full
+   const action=btn('deploy',s.mode==='Sandbox'?'Deploy':'Deploy '+cost(price,0,o),'',disabled)
+   const deployButton=full||!attach?action:action.replace('<button','<button data-cost="'+price+'"')
    return header+`<div class="scroll"><div class="hangar">
     <div class="roster">${couriers.map((v,i)=>`<button data-act="type:${i}" class="${i===this.type?'active':''}"><img src="${asset('art/unit-'+(i+2)+'.webp')}" alt=""><b>${v.name}</b>${!allowed(s,l,i)?icon('lock',15):'<span>×'+l.fleet[i]+'</span>'}</button>`).join('')}</div>
     <div class="unitinfo"><div class="profile"><img alt="${u.name}" src="${asset('art/unit-'+(this.type+2)+'.webp')}"><div><span class="label">${u.tag}</span><h2>${u.name}</h2></div></div>
@@ -106,26 +136,45 @@ export class Panels{
     <div><small>Unit output</small><b>${format(perf.payload-log(perf.cycle),o.notation)}/s</b></div></div>
     <div class="row selectline">${icon('route',20)}<select aria-label="Assign route" data-field="line">${Object.keys(s.lines).map(id=>`<option value="${id}" ${this.selected===+id?'selected':''}>${getRoute(+id).name}</option>`).join('')}</select></div>
     ${attach?'':'<p class="warn">Requires '+(s.opened.some(id=>Math.floor(id/10)>=u.sector)?'Route memory':sectors[u.sector]?.name??'a later sector')+'</p>'}
-    <div class="row units">${[1,10,100].map(n=>btn('count:'+n,'×'+n,'sm '+(n===this.buyCount?'':'ghost'))).join('')}${btn('deploy','Deploy '+cost(price,0,o),'',disabled)}</div>
+    <div class="row units">${[1,10,100,1000].map(n=>btn('count:'+n,'×'+n,'sm '+(n===this.buyCount?'':'ghost'))).join('')}${deployButton}</div>
+    ${full?'<p class="warn">Not enough bays. Upgrade hangar capacity or select a smaller group.</p>':''}
+    <div class="row wrap">${btn('edit:'+this.selected,'3D editor','sm ghost',false,'waypoints')+btn('network','Network','sm ghost',false,'network')}</div>
     </div></div></div>`
  }
- network(){
-  const s=this.g.state,o=this.opts
-  return this.header('Network','network','Production dashboard')+`<div class="scroll"><div class="summary">${s.rates.slice(0,4).map((rate,i)=>`<div><small>${resources[i]}</small><b>${format(rate,o.notation)}/s</b></div>`).join('')}</div>
-   ${Object.entries(s.lines).map(([id,l])=>`<article class="line spread"><div><h3>${getRoute(+id).name}</h3><p>${fmtTime(l.best.seconds)} · ${l.fleet.reduce((a,b)=>a+b,0)} couriers</p></div><strong>${format(this.g.production.byLine[+id],o.notation)}/s</strong>${btn('assign:'+id,'Assign','sm ghost')}</article>`).join('')||empty('waypoints','No saved routes','Reach a relay to record your first route.')}</div>`
- }
- map(){
-  const g=this.g
-  return this.header('Route map','map','Flight desk')+`<div class="scroll"><article class="line spread"><div><h3>${g.route.name}</h3><p>${sectors[g.route.sector].name}</p></div>${btn('restart','Launch','sm')}</article></div>`
+ // Update affordability while a panel is open, without replacing focused
+ // controls or stealing the scroll position from the player.
+ wallet(){
+   const s=this.g.state,o=this.opts
+   for(const b of $$<HTMLElement>('.balance b[data-wallet]',this.element))b.textContent=s.mode==='Sandbox'?'∞':format(s.balances[+b.dataset.wallet!],o.notation)
+   for(const b of $$<HTMLButtonElement>('[data-cost]',this.element)){
+    const can=s.mode==='Sandbox'||s.balances[+(b.dataset.resource||0)]+1e-9>=Number(b.dataset.cost)
+    if(b.disabled===can){
+      b.disabled=!can;b.closest('article')?.classList.toggle('buyable',can)
+    }
+   }
  }
  menu(){
-   return `<div class="menuinner"><span class="label">Sky Relay</span><h2>Paused</h2>
-    ${btn('close','Resume','',false,'play')}
-    ${btn('restart','Restart route','ghost',false,'rotate-ccw')}
-    ${btn('upgrades','Upgrades','ghost',false,'chevrons-up')}
-    ${btn('network','Production','ghost',false,'network')}
-    ${btn('controls','Controls','ghost',false,'gamepad-2')}
-    <a class="action ghost" href="${site()}">${icon('home',18)}Home</a></div>`
+  const s=this.g.state,o=this.opts
+  const heading=competitive(s)&&s.startedAt&&!s.done?'Dispatch live':'Flight deck'
+  const items=[
+    ['map','Skyways','map'],['upgrades','Upgrades','chevrons-up'],['couriers','Couriers','bot'],['build','Build','construction'],['network','Network','network'],['journal','Logbook','book-open'],['modes','Play mode','gamepad-2'],['saves','Saves','save'],['settings','Settings','settings'],['controls','How to play','help-circle']
+  ]
+  return `<div class="menuinner"><div class="spread"><div><span class="label">${s.mode} · Slot ${this.store.slot}</span><h2>${heading}</h2></div>${round('close','Close menu','x')}</div>
+    ${competitive(s)&&s.startedAt&&!s.done?'<p>The challenge clock keeps running in menus.</p>':''}
+    <div class="row resume">${btn('close','Resume','',false,'play')+btn('restart','Retry','ghost',false,'rotate-ccw')}</div>
+    <div class="menugrid">${items.map(([a,k,ic])=>btn(a,k,'ghost',false,ic)).join('')}</div>
+    <a class="row backsite" href="${site()}" target="_top">${icon('home',16)} Back to website</a>
+   </div>`
  }
- controls(){return `<div class="scroll"><div class="formgrid">${Object.entries(this.opts.keys).map(([action,code])=>`<div class="spread"><span>${action}</span>${key(pretty(code))}</div>`).join('')}</div></div>`}
+ controls(){
+   const s=this.g.state,o=this.opts
+   return `<div class="scroll flight-guide">
+     <div class="manual-intro"><span class="label">Pilot guide</span><h2>Follow the light</h2><p>Mica is carrying the first parcel since the flood. The old skyway wakes up wherever you go.</p></div>
+     <div class="line"><h3>Jump the gaps</h3><p>Move with ${control(o,'forward')} ${control(o,'left')} ${control(o,'back')} ${control(o,'right')}. Hold ${control(o,'jump')} for a full jump. Drag to look and scroll to zoom. Press ${control(o,'recenter')} to face the next district or ${control(o,'restart')} to return to your current station.</p></div>
+     <div class="line"><h3>Follow the ring</h3><p>Land in the glowing ring to save the flight and bank your diamonds. Keep moving while the payout is on screen. At a fork, follow either line to the next island. The other path will be waiting if you turn back.</p></div>
+     <div class="line"><h3>Teach a courier</h3><p>Open ${control(o,'couriers')} to put a bot on any recorded path. A faster run automatically replaces a slower path if the crew can follow it. Open ${control(o,'network')} for transfers, flight commands and performance.</p></div>
+     <div class="line"><h3>Look beyond the path</h3><p>Use ${control(o,'upgrades')} for Double jump. Jump again near the apex to reach the left pad at Sunrise Steps. The other side has a clue hidden in the spray. Violet terminals hold permanent upgrades.</p></div>
+     <div class="line"><h3>Restore the skyway</h3><p>Two lines beating par with active bots make Resonance. In Assembly Fields, gather Matter to build with ${control(o,'build')}. Check ${control(o,'map')} for tower requirements and fast travel. Ascension lives in the Logbook.</p></div>
+     <div class="row wrap">${btn('keySetup','Keyboard','ghost',false,'keyboard')+btn('padSetup','Gamepad','ghost',false,'gamepad-2')}</div></div>`
+ }
 }

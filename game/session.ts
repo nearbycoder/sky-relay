@@ -74,6 +74,14 @@ export class Session{
   this.networkRevision++
   this.revision++
  }
+ refit(){
+   const support=this.route.blocks[this.p[6]-1]
+   this.route=routeFor(this.state)
+   this.stream.rebuild(this.state,this.route,this.time,this.switched,[0,0,0])
+   if(support?.tag==='made')this.p[6]=0
+   this.stageRevision++
+   this.refresh()
+ }
  rebuild(){
    this.route=routeFor(this.state);this.stageRevision++
    fillTiles(this.route,this.core.tiles,0,STEP,false)
@@ -171,7 +179,7 @@ export class Session{
  }
  purchase(id:string){
   if(!buy(this.core,this.state,id))return false
-  if(id==='extensions')this.rebuild()
+  if(id==='extensions')this.refit()
   else this.refresh()
   this.notify('upgrade')
   return true
