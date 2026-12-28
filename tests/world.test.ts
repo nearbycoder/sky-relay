@@ -7,7 +7,7 @@ import { twin, lane, adjacent, base } from '../worlds/topology'
 import { idle } from '../game/session'
 import { ascend, ascension, rekindle } from '../game/progression'
 import { buildLimit } from '../game/infrastructure'
-import { performanceFor } from '../game/automation/network'
+import { performanceFor, recallSeconds } from '../game/automation/network'
 
 test('all 80 paths fit the same 49 junctions and include a hidden workshop', async () => {
   await core()
@@ -152,6 +152,10 @@ test('observatory rewards change movement, building and live courier schedules',
   assert.equal(buildLimit(s), limit + 2)
   assert.equal(performanceFor(g.core, s, 0, g.line, 0).recall, recall / 2)
   assert.equal(g.core.controls[13], before + 1)
+  s.discoveries.push(60)
+  assert.equal(recallSeconds(s), (recall * 0.94) / 2)
+  assert.equal(performanceFor(g.core, s, 0, g.line, 0).recall, recallSeconds(s))
+  assert.equal(recallSeconds(s, 7), (0.1 * 0.94) / 2)
   g.reset()
   g.p[6] = 0
   g.p[1] = 2

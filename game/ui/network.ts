@@ -4,8 +4,8 @@ import { type Session } from '../session'
 import { type Options } from '../../engine/input'
 import { format, fmtTime, ZERO, log } from '../../engine/core'
 import { population, resources } from '../state'
-import { rank, boost } from '../economy/upgrades'
-import { performanceFor, couriers, capacity, allowed, deployCost } from '../automation/network'
+import { boost } from '../economy/upgrades'
+import { performanceFor, recallSeconds, couriers, capacity, allowed, deployCost } from '../automation/network'
 import { activeLines } from '../progression'
 import { btn, stats, fact, notice, empty, opt, tabs } from './widgets'
 import { currency } from './hud'
@@ -50,7 +50,7 @@ export class Network {
       )
     else if (this.tab === 'Economy') {
       const factor = `<div class="formgrid">
-     ${fact('Hand delivery', format(boost(s, true), o.notation) + '×') + fact('Courier boost', format(boost(s, false), o.notation) + '×') + fact('Turnaround', (1.3 - rank(s, 'recall') * 0.12).toFixed(2) + ' s') + fact('Fleet use', (util * 100).toFixed(1) + '%')}
+     ${fact('Hand delivery', format(boost(s, true), o.notation) + '×') + fact('Courier boost', format(boost(s, false), o.notation) + '×') + fact('Standard recall', recallSeconds(s).toFixed(2) + ' s') + fact('Fleet use', (util * 100).toFixed(1) + '%')}
     </div>`
       const wallet = resources
         .map(

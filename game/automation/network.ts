@@ -141,16 +141,17 @@ export function deploy(c: Core, s: Progress, id: number, type: number, count = 1
   l.fleet[type] += count
   return true
 }
+export function recallSeconds(s: Progress, type = 0) {
+  const base = type === 7 ? 0.1 : 1.3 - rank(s, 'recall') * 0.12
+  return base * 0.94 ** relic(s, 12) * (s.observatories.includes(6) ? 0.5 : 1)
+}
 export function performanceFor(c: Core, s: Progress, id: number, l: Line, type: number) {
   const u = couriers[type],
     r = getRoute(id)
   const pace = u.speed * (1 + rank(s, 'drive') * 0.15)
   const plan = schedule(s, l),
     wait = 0
-  const recall =
-    (type === 7 ? 0.1 : 1.3 - rank(s, 'recall') * 0.12) *
-    0.94 ** relic(s, 12) *
-    (s.observatories.includes(6) ? 0.5 : 1)
+  const recall = recallSeconds(s, type)
   const cycle = c.cycle(plan.seconds, pace, wait, recall)
   const conditional = [
     l.best.seconds < 6 ? 1.25 : 1,

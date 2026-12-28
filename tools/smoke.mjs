@@ -12,6 +12,11 @@ const home =
   engine === firefox && process.platform === 'darwin'
     ? await mkdtemp(join(tmpdir(), 'sky-relay-fx-'))
     : undefined
+// Precreate the standard subdirectories. If macOS creates them inside
+// this temporary home it protects them against deletion on browser exit.
+if (home)
+  for (const dir of ['Downloads', 'Library/Application Support', 'Library/Caches'])
+    await mkdir(join(home, dir), { recursive: true, mode: 0o700 })
 const cleanup = async () => {
   if (home) await rm(home, { recursive: true, force: true })
 }

@@ -22,7 +22,7 @@ function focus(el?: HTMLElement | null) {
 }
 export function restoreFocus(root: HTMLElement, previous?: ReturnType<typeof markFocus>) {
   const controller = document.body.dataset.input === 'pad'
-  if (!controller && !previous) return
+  if (document.body.dataset.input === 'touch' && !previous) return
   const list = slot(root)
   let selected: HTMLElement | undefined
   if (previous) {
@@ -31,11 +31,10 @@ export function restoreFocus(root: HTMLElement, previous?: ReturnType<typeof mar
         ? el.dataset.act === previous.action
         : previous.name && el.getAttribute('aria-label') === previous.name,
     )
-    if (!selected && controller) selected = list[clamp(previous.index, 0, list.length - 1)]
+    if (!selected && document.body.dataset.input !== 'touch')
+      selected = list[clamp(previous.index, 0, list.length - 1)]
   }
-  if (!selected && !previous && document.body.dataset.input === 'keys')
-    selected = list.find((e) => !e.matches('.round'))
-  if (controller && !selected)
+  if (!selected && (controller || document.body.dataset.input === 'keys'))
     selected =
       list.find((el) =>
         el.matches(
@@ -127,7 +126,19 @@ export class MenuInput implements PadNavigation {
   constructor(
     private panels: Panels,
     private dispatch: (a: string) => void,
-  ) {}
+  ) {
+    // A panel is an aria-modal dialog over a live canvas. Preserve the
+    // browser's normal tab order between controls, wrapping the two ends.
+    // An open combobox handles its own dismissal in the capture phase.
+    panels.element.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab' || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || !panels.open) return
+      const fields = slot(panels.element)
+      const here = active()
+      if (!fields.length || here !== (e.shiftKey ? fields[0] : fields.at(-1))) return
+      e.preventDefault()
+      focus(e.shiftKey ? fields.at(-1) : fields[0])
+    })
+  }
   perform(op: PadOperation, fast = false) {
     const p = this.panels,
       root = p.element,
