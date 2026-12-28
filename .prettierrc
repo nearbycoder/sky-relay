@@ -1,6 +1,1 @@
-{
-  "semi": false,
-  "singleQuote": true,
-  "printWidth": 110,
-  "embeddedLanguageFormatting": "off"
-}
+{ 'semi': false, 'singleQuote': true, 'printWidth': 110, 'embeddedLanguageFormatting': 'off' }
