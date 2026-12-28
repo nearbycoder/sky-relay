@@ -48,31 +48,51 @@ async function ready(p: Page) {
 test('touch stick and jump cooperate all the way through a station, purchase and deployment', async ({
   page: p,
 }) => {
+  // CDP can take several rendered frames to acknowledge a touch on a CPU
+  // renderer. Stop the test clock between frames while the command travels.
+  // The browser still handles real, simultaneous fingers and the unmodified
+  // fixed-step loop drives every jump, landing and station transition.
+  await p.clock.install()
   const errors = await ready(p)
   const f = await touchDevice(p)
   const [x, y] = await f.spot('#stick'),
     jump = await f.spot('[data-touch=jump]')
-  await f.press(1, x, y)
-  await f.move(1, x, y - 53)
-  for (const [i, z] of [-2.82, -8.97, -15.62, -22.23].entries()) {
-    await p.waitForFunction(
-      ([tile, to]) => {
-        const g = window.relay.g
-        if (g.state.falls > 0) throw Error('Missed jump before landing ' + tile)
-        return g.p[6] === tile && g.p[2] <= to
-      },
-      [i + 1, z],
-      { timeout: process.env.CI ? 30_000 : 4500 },
-    )
-    await f.press(2, ...jump)
-    await p.waitForFunction(() => window.relay.g.p[4] < 0 && window.relay.g.p[6] === 0, null, {
-      timeout: process.env.CI ? 20_000 : 2200,
-    })
-    await f.end(2)
+  await p.clock.pauseAt(new Date((await p.evaluate(() => Date.now())) + 5000))
+  try {
+    await f.press(1, x, y)
+    await f.move(1, x, y - 53)
+    const takeoff = [-3.45, -9.4, -16.15, -22.66]
+    let jumps = 0,
+      held = false,
+      delivered = false
+    for (let frame = 0; frame < 86; frame++) {
+      // Include large frame intervals, like an entry-level device.
+      await p.clock.fastForward([80, 92, 68, 110][frame % 4])
+      const pose = await p.evaluate(() => {
+        const { g } = window.relay
+        return { tile: g.p[6], z: g.p[2], vy: g.p[4], falls: g.state.falls, delivered: !!g.receipt }
+      })
+      expect(pose.falls, 'missed a touch landing at ' + JSON.stringify(pose)).toBe(0)
+      if (pose.delivered) {
+        delivered = true
+        break
+      }
+      if (held && !pose.tile && pose.vy < 0) {
+        await f.end(2)
+        held = false
+      } else if (!held && pose.tile === jumps + 1 && pose.z <= takeoff[jumps]) {
+        await f.press(2, ...jump)
+        held = true
+        jumps++
+      }
+    }
+    expect(jumps).toBe(4)
+    expect(delivered).toBe(true)
+    expect(await p.evaluate(() => window.relay.controls.stick?.sy)).toBe(-1)
+    await f.lift()
+  } finally {
+    await p.clock.resume()
   }
-  await p.waitForFunction(() => !!window.relay.g.receipt, null, { timeout: process.env.CI ? 20_000 : 2200 })
-  expect(await p.evaluate(() => window.relay.controls.stick?.sy)).toBe(-1)
-  await f.lift()
   await p.locator('[data-act=fastbuy]').tap()
   await p.locator('[data-act=fastdeploy]').tap()
   expect(await p.evaluate(() => window.relay.g.state.lines[0].fleet[0])).toBe(1)
