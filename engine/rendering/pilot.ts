@@ -87,7 +87,9 @@ export class Fleet{
     if(!n||!l.active||!allowed(g.state,l,i))return
     const {cycle,recall,pace,wait,plan}=performanceFor(g.core,g.state,this.id,l,i)
     const u=couriers[i]
-    const count=Math.min(n,240)
+    // Give each model its own flight altitude. A very dense running line
+    // turns into multiple streams, with a bounded number of representatives.
+    const count=Math.min(n,Math.ceil(440/l.fleet.filter(v=>v>0).length),220)
     const near=new T.InstancedMesh(this.lib.geometry(u.id),this.lib.skin,Math.min(count,12))
     const far=new T.InstancedMesh(this.lib.geometry(u.id+'_far'),this.lib.skin,count)
     near.frustumCulled=far.frustumCulled=false
@@ -108,6 +110,7 @@ export class Fleet{
   if(span.row!==0&&t-this.lastFar<0.083)return
   this.lastFar=t
   const obj=this.matrix
+  const density=clamp((l.fleet.reduce((a,b)=>a+b,0)-12)/165,0,1)
   for(const group of this.groups){
     const {type,near,far,count,period,pace,recall}=group
     near.visible=far.visible=this.isolated<0||this.isolated===type
@@ -119,16 +122,18 @@ export class Fleet{
       const moving=Math.min(group.plan.seconds,u)
       const pt=g.core.sample(group.plan.path,moving)
       const angle=j*2.39996+type*0.6
-      const lateral=Math.min(4.27,0.95+0.18*(j%4)+0.017*Math.max(0,count-10)*(j%7)/7)
+      const lateral=1.06+0.17*(j%4)+density*(0.7+(j%5)*0.51)
       const x=pt[0]+Math.cos(angle)*lateral
-      const y=pt[1]+1.07+0.16*Math.sin(4.2*t+j)+(count>5?(j%5)*0.37:0)
+      const y=pt[1]+1.04+0.18*Math.sin(4.2*t+j)+(count>5?(j%4)*0.39:0)+density*(type*0.66+(j%3)*0.34)
       const z=pt[2]+Math.sin(angle)*lateral
       obj.position.set(x,y,z)
       const yaw=Math.atan2(pt[3],pt[5])
-      let size=0.8
+      let size=0.8-0.24*density
       if(phase>period-recall){
        const f=(phase-period+recall)/recall
-       obj.position.lerp(vec(0.88,1,0.2),f);obj.position.y+=4.5*Math.sin(f*Math.PI)
+       obj.position.lerp(vec(0.98*Math.cos(angle),1+density*type*0.8,0.24),f)
+       obj.position.y+=(5.1+density*type*0.52)*Math.sin(f*Math.PI)
+       obj.position.x+=Math.sin(f*Math.PI)*density*(type%2?1:-1)*(4+type*0.66)
        size*=0.66
       }
       obj.rotation.set(0.11+0.074*Math.cos(t*5+j),phase>period-recall?0:yaw,0.126*Math.sin(j+3.3*t))

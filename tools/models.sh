@@ -6,7 +6,7 @@ studio=.tooling/bloodshot
 [ -x "$studio/.toolchain/blood-0.0.23-f3fc22cb0/bin/blood" ] || bash tools/bootstrap.sh
 mkdir -p build public/models public/art
 src="$studio/src/examples/flagship/skyrelay.blood"
-cat bloodshot/{kit,pilot,couriers,foundry,studio}.blood >build/skyrelay.blood
+cat bloodshot/{kit,pilot,couriers,foundry,launch,studio}.blood >build/skyrelay.blood
 if ! cmp -s "$src" build/skyrelay.blood; then
   cp build/skyrelay.blood "$src"
 fi

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 580 268" role="img" aria-label="Sky Relay">
+ <defs>
+  <linearGradient id="ice" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".62" stop-color="#fff"/><stop offset="1" stop-color="#d6eeff"/></linearGradient>
+  <linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ffe571"/><stop offset=".25" stop-color="#ffda3b"/><stop offset="1" stop-color="#ffae0f"/></linearGradient>
+  <g id="sky" fill-rule="evenodd">
+   <path d="M32 0H121L114 28H45C39 28 37 30 37 35C37 39 39 41 44 41H84C104 41 114 50 114 67V79C114 101 104 111 82 111H0L7 83H74C79 83 81 81 81 76C81 72 79 70 74 70H35C14 70 4 61 4 43V31C4 12 13 0 32 0Z"/>
+   <path d="M125 0H161V41H171L203 0H244L201 53L250 111H204L171 69H161V111H125Z"/>
+   <path d="M251 0H280L304 40L331 0H373L322 69V111H286V69Z"/>
+  </g>
+  <g id="relay" fill-rule="evenodd">
+   <path d="M1 0H84Q113 0 113 28V49Q113 69 95 73L121 114H79L57 78H37V114H1ZM37 28V51H70Q77 51 77 44V35Q77 28 70 28Z"/>
+   <path d="M126 0H226L221 28H162V43H216V69H162V86H225V114H126Z"/>
+   <path d="M233 0H270V84H324L311 114H233Z"/>
+   <path d="M366 0H411L453 114H414L408 95H363L355 114H316ZM375 69H400L389 30H388Z"/>
+   <path d="M423 0H464L488 41L515 0H558L507 71V114H470V70Z"/>
+  </g>
+  <path id="dash" d="M389 0H529L497 26H370ZM362 36H482L450 62H343ZM338 72H436L404 98H338Z"/>
+ </defs>
+ <g transform="translate(55 8) skewX(-12) scale(.925 1)">
+  <g stroke="#082146" stroke-width="7" stroke-linejoin="round" fill="#082146" transform="translate(1 10)">
+   <use href="#sky"/><use href="#relay" y="121"/><use href="#dash"/>
+  </g>
+  <g stroke="#102c56" stroke-width="5.6" stroke-linejoin="round" paint-order="stroke" fill="#123868">
+   <use href="#sky"/><use href="#relay" y="121"/><use href="#dash"/>
+  </g>
+  <use href="#sky" fill="url(#ice)"/>
+  <use href="#dash" fill="url(#sun)"/>
+  <use href="#relay" y="121" fill="url(#sun)"/>
+ </g>
+</svg>

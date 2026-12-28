@@ -1,4 +1,5 @@
 priv fn shoot(k: Kit, mut s: bloodshot.Scene3D, seconds: f32) {
+    if k.asset == 10 { launch(k,mut s,seconds);return }
     let angle = 0.57 + seconds*TAU/5.0
     let hero = k.asset == 1
     let y = if hero { 1.22f32 } else { 0.0f32 }
@@ -72,7 +73,7 @@ priv fn run(args: Vec<str>) -> u8 needs {
     let params = try { bloodshot.FilmParams.parse(args)? } catch { u => return cli.report(u) }
     try {
         params.apply_cli_overrides()?
-        let n = params.float(bloodshot.FloatParam { name:"asset", domain:.Look, initial:0.0, min:0.0, max:9.0, help:"Library 0, Pilot 1, Couriers 2..9" })?
+        let n = params.float(bloodshot.FloatParam { name:"asset", domain:.Look, initial:0.0, min:0.0, max:10.0, help:"Library 0, Pilot 1, Couriers 2..9, Launch 10" })?
         let samples = params.float(bloodshot.FloatParam { name:"rays", domain:.Look, initial:24.0, min:1.0, max:128.0, help:"Samples per pixel" })?
         match params.finish()? {
             .Some(opts) => bloodshot.run_scene_cli(film(n.to_u64(),samples.to_u32())?,opts)

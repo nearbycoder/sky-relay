@@ -1,0 +1,60 @@
+// A tracking lens begins at the visor, then follows Mica and the first
+// courier through the depot. World-space travel drives each footfall.
+priv fn launch(k: Kit, mut s: bloodshot.Scene3D, sec: f32) {
+    let u=std.num.clamp(sec/5.0,0.0,1.0)
+    let smooth=u*u*(3.0-2.0*u)
+    let speed=std.num.clamp((sec-1.5)/1.1,0.0,1.0)
+    let z=std.num.max(0.0,sec-1.5)*speed*3.4
+    let phase=z*2.34
+    let air=std.num.clamp((sec-3.42)/1.48,0.0,1.0)
+    let height=air*(1.0-air)*7.1
+    let pose=std.f32.sin(air*3.14159)
+    let stride=std.f32.sin(phase)*speed*(1.0-pose)+0.92*pose
+    let lean=0.022+speed*0.187
+    let az=-0.23+smooth*0.99
+    let d=2.63+3.67*smooth
+    let aim=v(0.16+0.29*smooth,1.68-0.445*smooth+0.83*height,z+0.17)
+    let eye=v(d*std.f32.sin(az),2.18-1.02*smooth+0.52*height,z+d*std.f32.cos(az))
+    let lens=bloodshot.Camera3D.photograph(eye,aim,eye.sub(aim).length(),0.36,0.47,6.3)
+    s.begin(lens,bloodshot.Trace3D {
+        spp:k.samples, bounces:4u32, sample_key:.Some(77u64)
+        denoise_passes:3u32, coverage_filter:0.66
+        environment:v(0.44,0.57,0.8), exposure:1.065
+    })
+    let pelvis=t(0.0,0.763+0.019*speed+stride.abs()*0.047+height,z).pitch(lean)
+    torso(k,mut s,pelvis)
+    let glance=std.f32.sin(std.num.clamp((sec-0.28)/1.48,0.0,1.0)*3.14159)
+    helmet(k,mut s,pelvis.compose(t(0.0,0.991,0.004).pitch(-lean+0.079-0.17*glance).yaw(glance*0.64-0.055)))
+    for j in 0..2 {
+        let sign=side(j)
+        arm(k,mut s,pelvis.compose(roll(t(sign*0.362,0.406,0.0).pitch(sign*stride*0.95-0.13),sign*(0.29+pose*0.69))))
+        leg(k,mut s,pelvis.compose(t(sign*0.165,0.0,0.0).pitch(-sign*stride*0.91-lean)))
+    }
+    paint(mut s,k.silk,pelvis.compose(t(0.07,0.51,-0.204).pitch(std.f32.sin(sec*6.3)*0.12).yaw(-0.57+0.195*std.f32.sin(sec*2.7))),SCARF)
+    let lift=1.72+height*0.59+std.f32.sin(sec*5.18)*0.11
+    let fly=t(1.25+0.36*speed,lift,z-0.53-0.75*std.f32.cos(sec*1.72)).yaw(-0.57+speed*0.74).pitch(0.15)
+    courier(k,mut s,fly.scaled(0.76,0.76,0.76),0)
+    for j in 0..2 {
+        let h=side(j)
+        for i in 0..5 {
+            let pos=t(h*(4.7+i.to_f32()*0.31),-0.64,-8.1+i.to_f32()*4.16)
+            machine(k,mut s,pos.scaled(3.92,6.44,3.92),15)
+        }
+        let rotor=t(h*6.96,4.71,-5.21)
+        machine(k,mut s,roll(rotor,sec*0.42).scaled(6.29,6.29,6.29),17)
+    }
+    machine(k,mut s,roll(t(0.0,2.22,-3.24),sec*0.26).scaled(5.74,5.74,5.74),16)
+    for i in 0..5 {
+        let pz=i.to_f32()*4.9-4.0
+        machine(k,mut s,t(0.0,0.0,pz).scaled(7.33,3.16,4.8),12)
+        for j in 0..2 {
+           part(mut s,t(0.0,0.0,pz),k.box,t(side(j)*2.58,0.027,0.0),0.152,0.028,4.62,LIGHT)
+        }
+    }
+    let back=t(0.0,6.0,-18.0)
+    s.instance(k.core,back.scaled(130.0,80.0,0.2),bloodshot.Material3D { albedo:v(0.31,0.584,0.86), emission:v(0.23,0.557,0.94),roughness:1.0 })
+    let up=v(0.0,1.0,0.0)
+    s.area_light(k.panel,v(-3.76,6.28,z+3.62),aim,up,3.65,3.63,v(274.0,223.0,154.0))
+    s.area_light(k.panel,v(2.81,4.72,z-3.46),aim,up,2.19,3.66,v(139.0,235.0,335.0))
+    s.area_light(k.panel,v(4.82,2.91,z+3.72),aim,up,1.85,3.83,v(66.0,88.0,132.0))
+}

@@ -1,1 +1,147 @@
-<!doctype html><html lang="en"><head><title>Sky Relay</title></head><body><a href="./play/">Play Sky Relay</a></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+ <meta name="theme-color" content="#081b3b">
+ <title>Sky Relay — A platformer above the clouds</title>
+ <meta name="description" content="Leap between floating islands, discover hidden upgrades and teach robot couriers to follow your path. Play Sky Relay free in your browser.">
+ <meta property="og:type" content="website">
+ <meta property="og:title" content="Sky Relay">
+ <meta property="og:description" content="Find a shortcut. Teach a courier. Bring the skyways back to life.">
+ <meta property="og:image" content="https://nearbycoder.github.io/sky-relay/art/sky-relay.webp">
+ <meta name="twitter:card" content="summary_large_image">
+ <link rel="icon" href="%BASE_URL%mark.svg">
+ <link rel="preload" as="image" href="%BASE_URL%art/sky-relay.webp" fetchpriority="high">
+ <link rel="stylesheet" href="./website/base.css">
+ <link rel="stylesheet" href="./website/site.css">
+</head>
+<body>
+ <a class="skip" href="#main">Skip navigation</a>
+ <header id="bar">
+  <div class="nav-container">
+    <a class="brand" href="#overview" aria-label="Sky Relay home"><img src="%BASE_URL%mark.svg" alt="" width="48" height="38"><span>Sky<em>Relay</em></span></a>
+    <nav id="nav" aria-label="Main">
+     <a class="active" href="#overview">Overview</a>
+     <a href="#gameplay">Gameplay</a>
+     <a href="#world">The World</a>
+     <a href="#couriers">Couriers</a>
+     <a href="#community">Community</a>
+    </nav>
+    <div class="row nav-ctas">
+     <button id="sound" class="circle" aria-label="Play music" aria-pressed="false" title="Play music"><span data-icon="volume-x"></span></button>
+     <a class="cta small" href="%BASE_URL%play/">Play Now<span data-icon="arrow-up-right"></span></a>
+     <button id="burger" class="circle" aria-label="Open navigation" aria-expanded="false" aria-controls="nav"><span data-icon="menu"></span></button>
+    </div>
+  </div>
+ </header>
+ <main id="main">
+  <section class="hero" id="overview" aria-labelledby="hero-label">
+    <div class="scenes" aria-hidden="true"><img src="%BASE_URL%art/sky-relay.webp" alt="" class="hero-art current" fetchpriority="high" width="1672" height="941"></div>
+    <div class="wash"></div>
+    <div class="hero-core">
+     <h1 id="hero-label"><img class="title-art" src="%BASE_URL%art/title.svg" width="580" height="268" alt="Sky Relay"></h1>
+     <p>Leap between islands, find hidden upgrades, and teach couriers your fastest routes.</p>
+     <div class="hero-ctas">
+      <a href="%BASE_URL%play/" class="cta primary"><span class="filled" data-icon="play"></span>Play Now</a>
+      <button class="cta secondary" id="watch"><span class="watch-play"><span class="filled" data-icon="play"></span></span>Watch Trailer</button>
+     </div>
+    </div>
+    <div class="hero-bottom">
+     <a href="#gameplay" class="discover"><span data-icon="chevrons-down"></span>Scroll to explore</a>
+     <div class="showreel" aria-label="Scene gallery">
+       <button class="circle" data-slide="-1" aria-label="Previous scene"><span data-icon="chevron-left"></span></button>
+       <div id="thumbnails"></div>
+       <button class="circle" data-slide="1" aria-label="Next scene"><span data-icon="chevron-right"></span></button>
+     </div>
+    </div>
+  </section>
+  <section class="flight paper" id="gameplay" aria-labelledby="move-title">
+   <div class="shell flight-grid">
+    <div class="flight-copy">
+      <div class="kicker">Gameplay</div>
+      <h2 class="display" id="move-title">Find your <em>line.</em></h2>
+      <p class="lead">Start with a single jump. With every delivery, unlock new ways to cross the sky. The shortcuts you find become faster routes for your fleet.</p>
+      <div class="abilities" aria-label="Movement previews" id="moves"></div>
+    </div>
+    <div class="screen-column">
+      <figure class="motion-frame">
+        <video id="move-video" preload="none" playsinline muted loop poster="%BASE_URL%art/world-0.webp" aria-label="In-game movement demonstration"></video>
+        <button id="motion" aria-label="Pause demonstration" class="circle"><span data-icon="pause"></span></button>
+      </figure>
+      <div class="spread play-inline"><button class="ink-link" data-open="play">Try it here <span data-icon="arrow-right"></span></button><span>Free to play · No install</span></div>
+    </div>
+   </div>
+  </section>
+  <section id="world" class="worlds" aria-label="Explore the skyways">
+    <div class="horizon"><img id="panorama" src="%BASE_URL%art/world-0.webp" loading="lazy" alt="Dormant Basin in Sky Relay"></div>
+    <div class="shell">
+     <div class="kicker">One connected world</div>
+     <div id="district-copy" aria-live="polite"></div>
+     <div class="world-change row">
+       <button class="circle" data-world="-1" aria-label="Previous district"><span data-icon="arrow-left"></span></button>
+       <button class="circle" data-world="1" aria-label="Next district"><span data-icon="arrow-right"></span></button>
+       <div class="number"><b id="world-no">01</b> / 08</div>
+       <button class="cta tour" data-open="tour"><span data-icon="play" class="filled"></span>Watch the tour</button><button class="circle expand" data-open="gallery" aria-label="Expand screenshot"><span data-icon="expand"></span></button>
+     </div>
+     <div class="world-list" id="places"></div>
+    </div>
+  </section>
+  <section id="couriers" class="crew paper" aria-labelledby="crew-title">
+    <div class="shell">
+      <div class="spread crew-head">
+       <div><div class="kicker">Mica &amp; the couriers</div><h2 id="crew-title" class="display">Meet the <em>fleet.</em></h2></div>
+       <p class="lead">Run a path once. Teach a courier. Your delivery network keeps earning even when you’re away.</p>
+      </div>
+      <div class="garage">
+       <div id="turntable"><img src="%BASE_URL%art/unit-2.webp" alt="Runner" loading="lazy"><div class="spin-cue"><span data-icon="rotate-ccw"></span>Drag to turn</div></div>
+       <div class="profile-info" aria-live="polite" id="description"></div>
+       <div class="crew-list" id="profiles" aria-label="Meet the characters"></div>
+      </div>
+      <div class="example">
+       <div class="experiment">
+        <div class="kicker">Automation lab</div>
+        <h2>Scale up your skyway</h2>
+        <p>Move the slider to send more Runners along Sunrise Steps. Then teach them the launch pad shortcut.</p>
+        <div class="spread inputs"><label for="fleet">Couriers</label><output for="fleet" id="count">8</output></div>
+        <input type="range" step="1" min="0" max="100" id="fleet" value="24" aria-label="Fleet size">
+        <div class="route-switch" id="cycle"><button aria-pressed="true">First route</button><button aria-pressed="false">Shortcut</button></div>
+       </div>
+       <div class="diagram">
+         <canvas id="bots" width="720" height="380" aria-label="Moving couriers on the demonstration route"></canvas>
+         <div class="track-time"><span data-icon="timer"></span><span id="lap"></span></div>
+         <button id="lab-motion" aria-label="Pause couriers" class="circle"><span data-icon="pause"></span></button>
+         <div class="readout"><span id="income"></span><small>Energy per second</small></div>
+       </div>
+      </div>
+    </div>
+  </section>
+  <section id="community" class="community">
+    <div class="shell community-grid">
+      <div><div class="kicker">Community</div>
+      <h2 class="display">Set the <em>pace.</em></h2>
+      <p class="lead">Race the daily dispatch or build the leanest network. Compare runs with other pilots on the community board.</p>
+      <div class="row"><a class="cta" href="%BASE_URL%play/?mode=daily">Play Daily <span data-icon="arrow-right"></span></a><button class="ink-link" data-open="scores">How to submit</button></div>
+      </div>
+      <div class="board">
+        <div class="spread"><h3><span data-icon="trophy"></span>Leaderboards</h3><select aria-label="Choose leaderboard" id="competition"></select></div>
+        <div id="records" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+ </main>
+ <footer>
+   <div class="shell">
+     <div class="footer-grid">
+      <div><a class="brand" href="#overview"><img width="45" height="36" alt="" src="%BASE_URL%mark.svg"><span>Sky<em>Relay</em></span></a><p>Built with Blood and Bloodshot.</p></div>
+      <div><h3>Game</h3><a href="%BASE_URL%play/">Play now</a><button data-open="gallery">Screenshots</button><button data-open="updates">Changelog</button><button data-open="roadmap">Roadmap</button></div>
+      <div><h3>Project</h3><button data-open="tech">Technology</button><a data-repo="">GitHub <span data-icon="arrow-up-right"></span></a><a data-repo="/blob/main/CONTRIBUTING.md">Contribute</a><a data-repo="/issues/new/choose">Report an issue</a></div>
+      <div><h3>About</h3><button data-open="credits">Credits &amp; licenses</button><button data-open="privacy">Save data &amp; privacy</button><button data-open="help">Controls</button></div>
+     </div>
+     <div class="spread copyright"><span>© 2026 Sky Relay contributors</span><a class="row" href="#overview">Back to top <span data-icon="arrow-up"></span></a></div>
+   </div>
+ </footer>
+ <dialog id="overlay"><div id="dialog-content"></div><button aria-label="Close" id="dismiss" class="circle"><span data-icon="x"></span></button></dialog>
+ <div id="announce" aria-live="polite"></div>
+ <script type="module" src="./website/main.ts"></script>
+</body></html>
