@@ -1,11 +1,10 @@
 import {Equipment} from './equipment'
 import type {Span} from '../../worlds/stream'
 import {pickupPosition,type Route} from '../../worlds/routes'
-import {translucent} from './light'
 import * as T from 'three'
 import type {Session} from '../../game/session'
 import {clamp,random,dist,type Vec} from '../core'
-import {rect,pebble,TAU,radial,unitPanel,disc,canvasMap,billboard,shape,arrows,Library,Batch,deckMap,vec,solid,shaft} from './art'
+import {rect,pebble,TAU,radial,unitPanel,disc,stamp,billboard,shape,arrows,Library,Batch,deckMap,vec,solid,shaft} from './art'
 import {sectors} from '../../worlds/climate'
 import {population} from '../../game/state'
 
@@ -38,7 +37,7 @@ export class Course{
   const cue=new T.MeshBasicMaterial({map:arrows('#ff9b0b'),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1})
   const cueFast=new T.MeshBasicMaterial({map:arrows('#47ffeb'),transparent:true,depthWrite:false})
   const trim=solid(0x193048),amber=solid(0xff9d00),glow=new T.MeshBasicMaterial({color:new T.Color(cl.signal).multiplyScalar(2.35)})
-  const stripes=new T.MeshBasicMaterial({map:canvasMap(512,96,c=>{
+  const stripes=new T.MeshBasicMaterial({map:stamp('warning',512,96,c=>{
     c.fillStyle='#ffad19';c.fillRect(0,0,512,96)
     c.fillStyle='#192b45'
     for(let i=-1;i<10;i++){c.beginPath();c.moveTo(i*64,0);c.lineTo(i*64+32,0);c.lineTo(i*64+88,96);c.lineTo(i*64+56,96);c.fill()}
@@ -166,7 +165,7 @@ export class Course{
      continue
    }
    const crystal=lib.model(coin,'crystal',[0,0,0],[0.812,0.819,0.812])
-   ;(crystal as T.Mesh).material=translucent('crystal')
+   ;(crystal as T.Mesh).material=lib.crystal
    const aura=shape(coin,new T.TorusGeometry(0.553,0.026,5,36),glowMat)
    aura.scale.set(0.797,1.22,1)
    billboard(coin,shine,0,0,0,2.68,2.68,0.68,true)
@@ -191,6 +190,19 @@ export class Course{
    this.decks.forEach((group,i)=>{
      group.position.set(tiles[i*12]-ox,tiles[i*12+1]-oy,tiles[i*12+2]-oz)
      group.visible=tiles[i*12+11]>0
+     // A platform keeps its silhouette beyond the useful detail range. The
+     // thin rails, bolts, underside lamps and decals can load as we approach.
+     if(follow&&i>0&&i!==r.finish){
+       const dx=tiles[i*12]-camera.position.x,dz=tiles[i*12+2]-camera.position.z
+       const close=dx*dx+dz*dz<62*62
+       if(group.userData.near!==close){
+         group.userData.near=close
+         for(let j=1;j<group.children.length;j++){
+           const child=group.children[j]
+           if(child!==this.cache)child.visible=close
+         }
+       }
+     }
      if(i===0&&(!span.primary||span.row>0)||i===r.finish&&(!span.primary||span.row<0))group.visible=false
      // Cut away an overhead deck or solid wall if it sits across the camera.
      if(follow&&group.visible&&i+span.first!==g.p[6]-1){
@@ -208,6 +220,8 @@ export class Course{
      if(pt!==r.pickups[i])coin.position.sub(vec(ox,oy,oz))
      coin.position.y+=0.22+Math.sin(i+t*3)*0.146
      if(r.condition==='cargo'&&i===1){coin.rotation.y=t*0.89;return}
+     const dx=coin.position.x+ox-camera.position.x,dz=coin.position.z+oz-camera.position.z
+     coin.children[1].visible=coin.children[2].visible=!follow||dx*dx+dz*dz<69*69
      coin.children[0].rotation.y=t*2.19+i
      coin.children[1].rotation.y=Math.sin(t*1.55+i)*0.81
    })

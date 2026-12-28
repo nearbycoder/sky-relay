@@ -73,6 +73,8 @@ export class Viewport{
  private origin=new T.Vector3()
  private lastOrigin=new T.Vector3()
  private environment=-1
+ private tintRemaining=0
+ private tintTarget=new T.Color()
  private stageRevision=-1
  private id=-1
  private quality=''
@@ -124,28 +126,40 @@ export class Viewport{
   this.land?.dispose()
   disposeTree(this.stage,this.lib)
   this.stage=new T.Group();this.scene.add(this.stage)
+  this.sky=new Sky(this.stage,cl,714+r.sector)
   this.pilot=new Pilot(this.stage,this.lib)
   this.world=new StreamingScene(this.stage,this.lib)
   this.fx=new Sparks(this.stage)
   this.lastOrigin.fromArray(g.stream.shift)
   this.origin.copy(this.lastOrigin)
   this.landscape(g)
+  this.tintRemaining=0
+  this.tint(1)
   this.resetCamera()
+ }
+ private tint(alpha:number){
+  const cl=sectors[this.environment],target=this.tintTarget
+  this.sky.tint(cl,alpha)
+  // Changing a fog node invalidates material programs for the entire world.
+  // Keep its identity while crossing a border, and change only the uniforms.
+  target.setHex(cl.fog)
+  if(this.scene.background instanceof T.Color)this.scene.background.lerp(target,alpha)
+  else this.scene.background=new T.Color(cl.fog)
+  if(this.scene.fog)this.scene.fog.color.lerp(target,alpha)
+  else this.scene.fog=new T.FogExp2(cl.fog,0.0094)
+  this.light.color.lerp(target.setHex(cl.light),alpha)
+  this.ambient.color.lerp(target.setHex(cl.floor),alpha)
+  const night=[3,5,6,7].includes(this.environment)
+  this.light.intensity+=((night?1.52:2.34)-this.light.intensity)*alpha
+  this.ambient.intensity+=((night?1.08:1.46)-this.ambient.intensity)*alpha
+  this.ambient.groundColor.lerp(target.setHex(night?0x4b3e83:0x7d9bda),alpha)
  }
  private landscape(g:Session){
   const r=g.route,cl=sectors[r.sector]
+  if(this.environment!==r.sector)this.tintRemaining=0.9
   this.environment=r.sector
   this.scenery=new T.Group();this.stage.add(this.scenery)
   this.origin.fromArray(g.stream.shift)
-  this.scene.background=new T.Color(cl.fog)
-  this.scene.fog=new T.FogExp2(cl.fog,0.0094)
-  this.light.color.set(cl.light)
-  this.ambient.color.set(cl.floor)
-  const night=[3,5,6,7].includes(r.sector)
-  this.light.intensity=night?1.52:2.34
-  this.ambient.intensity=night?1.08:1.46
-  this.ambient.groundColor.set(night?0x4b3e83:0x7d9bda)
-  this.sky=new Sky(this.scenery,cl,714+r.sector)
   const neighbours=g.stream.spans.filter(a=>a.id!==r.id).flatMap(a=>a.r.blocks.map(b=>({...b,at:b.at.map((v,i)=>v+a.offset[i]) as Vec})))
   this.land=new Landscape(this.scenery,this.lib,{...r,blocks:[...r.blocks,...neighbours]},cl,this.quality==='High'?1.25:this.quality==='Low'?0.45:0.91,r.id+g.state.variant*61)
  }
@@ -234,7 +248,11 @@ export class Viewport{
    this.pilot.update(p,t,paused?0:dt,pos)
    this.light.target.position.set(pos[0],pos[1],pos[2]-6)
    this.light.position.copy(this.light.target.position).add(this.sun)
-   this.sky.tick(this.camera);this.sky.root.position.sub(this.scenery.position)
+   if(this.tintRemaining>0){
+     this.tint(Math.min(1,dt/this.tintRemaining))
+     this.tintRemaining-=dt
+   }
+   this.sky.tick(this.camera)
    this.land.tick(t,paused?0:dt,!!g.line)
    this.world.tick(g,t,paused?0:dt,this.camera,this.network||this.options.trails,this.freeCamera)
    this.fx.tick(t)

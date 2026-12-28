@@ -13,8 +13,19 @@ export function canvasMap(w:number,h:number,draw:(ctx:CanvasRenderingContext2D)=
  const tex=new T.CanvasTexture(el);tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
  return tex
 }
+// These small, immutable stamps have a finite palette. Never redraw or
+// re-upload them when a neighbouring island reaches the camera.
+const stamps=new Map<string,T.CanvasTexture>()
+const retained=new WeakSet<T.Texture>()
+export function stamp(key:string,w:number,h:number,draw:(ctx:CanvasRenderingContext2D)=>void){
+ const cached=stamps.get(key)
+ if(cached)return cached
+ const tex=canvasMap(w,h,draw)
+ stamps.set(key,tex);retained.add(tex)
+ return tex
+}
 export function radial(hue:string,falloff=0.2){
- return canvasMap(128,128,c=>{
+ return stamp('glow'+hue+'-'+falloff,128,128,c=>{
  const g=c.createRadialGradient(64,64,0,64,64,64)
  g.addColorStop(0,hue+'ff');g.addColorStop(falloff,hue+'aa');g.addColorStop(1,hue+'00')
  c.fillStyle=g;c.fillRect(0,0,128,128)
@@ -34,7 +45,9 @@ export const shaft=new T.CylinderGeometry(0.43,0.5,1,9,1)
 export const disc=new T.CylinderGeometry(0.5,0.5,1,42)
 export class Library{
  models=new Map<string,T.BufferGeometry>()
+ batchMaterials=new Map<string,T.Material>()
  skin=enamel()
+ crystal=translucent('crystal')
  surface!:SurfaceLibrary
  static async load(){
   const lib=new Library()
@@ -82,7 +95,7 @@ export class Batch{
   data.list.push(m.clone());data.color.push(new T.Color(color))
  }
  bake(parent:T.Object3D){
-  const materials=new Map<string,T.Material>()
+  const materials=this.lib.batchMaterials
   for(const {g,list,color,lit,shadow} of this.groups.values()){
    const tree=g===this.lib.geometry('pine')||g===this.lib.geometry('pine_far')
    const vc=!!g.getAttribute('color'),key=lit+':'+vc+':'+tree
@@ -97,7 +110,7 @@ export class Batch{
  }
 }
 export function deckMap(dark=false){
- return canvasMap(768,768,c=>{
+ return stamp('deck'+dark,768,768,c=>{
   c.fillStyle=dark?'#455975':'#f5f3e7';c.fillRect(0,0,768,768)
   const rand=random(49)
   c.fillStyle=dark?'#263952':'#a7bbc2'
@@ -126,7 +139,7 @@ export function deckMap(dark=false){
  })
 }
 export function arrows(color:string){
- return canvasMap(256,256,c=>{
+ return stamp('arrows'+color,256,256,c=>{
   for(let i=0;i<3;i++){
    c.fillStyle=color;c.globalAlpha=1-i*0.18
    const y=i*66+15
@@ -136,14 +149,14 @@ export function arrows(color:string){
 }
 const shared=new Set<T.BufferGeometry>([shaft,pebble,rect,unitPanel,disc])
 export function disposeTree(node:T.Object3D,lib:Library,keep:Set<T.Material>=new Set()){
- const geos=new Set(lib.models.values()),mats=new Set<T.Material>()
+ const geos=new Set(lib.models.values()),mats=new Set<T.Material>(),sharedMaterials=new Set(lib.batchMaterials.values())
  node.traverse(o=>{
    if(o instanceof T.Mesh||o instanceof T.Line||o instanceof T.Points||o instanceof T.Sprite){
      if(o instanceof T.InstancedMesh)o.dispose()
      if(!(o instanceof T.Sprite)&&!shared.has(o.geometry)&&!geos.has(o.geometry))o.geometry.dispose()
-     for(const m of Array.isArray(o.material)?o.material:[o.material])if(!keep.has(m)&&m!==lib.skin)mats.add(m)
+     for(const m of Array.isArray(o.material)?o.material:[o.material])if(!keep.has(m)&&m!==lib.skin&&m!==lib.crystal&&!sharedMaterials.has(m))mats.add(m)
    }
  })
- mats.forEach(m=>{(m as T.MeshBasicMaterial).map?.dispose();m.dispose()})
+ mats.forEach(m=>{const map=(m as T.MeshBasicMaterial).map;if(map&&!retained.has(map))map.dispose();m.dispose()})
  node.removeFromParent()
 }

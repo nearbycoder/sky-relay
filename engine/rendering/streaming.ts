@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {Library, Batch,disposeTree,vec,disc,solid,pebble,shape,rect,TAU} from './art'
-import {type Vec,random} from '../core'
+import {type Vec,random,STEP} from '../core'
+import {getRoute,fillTiles,ENDLESS,DAILY} from '../../worlds/routes'
+import {orbitCost} from '../../game/modes'
 import type {Span} from '../../worlds/stream'
 import type {Session} from '../../game/session'
 import {sectors} from '../../worlds/climate'
@@ -58,10 +60,7 @@ class Chunk{
    this.root.add(group)
    this.course=new Course(group,this.lib,g,this.span.r)
    this.fleet=new Fleet(group,this.lib,this.span.id)
-   if(lane(this.span.id)!==1){
-     this.district=new District(group,this.lib,g,this.span.r)
-     if(this.span.id>0&&this.span.id<1e6)station(group,this.lib,this.span)
-   }
+
  }
  tick(g:Session,t:number,dt:number,cam:T.Camera,show:boolean,free:boolean,isolated:number){
    const a=this.span
@@ -71,11 +70,19 @@ class Chunk{
    const d=a.row===0?0:Math.max(z,0,end[2]-z)
    this.root.visible=d<187
    if(!this.root.visible)return
-   if((a.row===0||d<27)&&!this.near)this.warm(g)
+   // Stagger the two sides of a fork, so both detailed batches don't
+   // need to be uploaded to the GPU on the very same frame.
+   if((a.row===0||d<(a.primary?32:26))&&!this.near)this.warm(g)
    this.far.visible=!this.near||d>48
    if(!this.near)return
    this.near.visible=!this.far.visible
    if(!this.near.visible)return
+   // Lighting towers and the parallax skyline follow the near platforms
+   // on a separate frame, instead of creating every render object at once.
+   if(!this.district&&lane(a.id)!==1&&(a.row===0||d<28)){
+     this.district=new District(this.near,this.lib,g,a.r)
+     if(a.id>0&&a.id<1e6)station(this.near,this.lib,a)
+   }
    this.course!.tick(t,g,cam,!free,a)
    this.district?.tick(g,t,dt,a.id)
    this.fleet!.isolated=isolated
@@ -86,10 +93,60 @@ class Chunk{
 export class StreamingScene{
  chunks=new Map<number,Chunk>()
  private rev=-1
+ private horizon?:Span
  isolated=-1
- constructor(private stage:T.Group,private lib:Library){}
+ // Keep a constant light count to avoid shader recompilation whenever
+ // a powered route enters the camera's range. The two closest lamps win.
+ private pool=[new T.PointLight(0xffffff,0,12),new T.PointLight(0xffffff,0,12)]
+ private source=new T.Vector3()
+ constructor(private stage:T.Group,private lib:Library){stage.add(...this.pool)}
+ private illuminate(cam:T.Camera){
+    const pair=this.pool
+    let nearest=Infinity,second=Infinity
+    pair[0].intensity=pair[1].intensity=0
+    for(const chunk of this.chunks.values()){
+      if(!chunk.root.visible||!chunk.near?.visible||!chunk.district?.power.visible)continue
+      for(const lamp of chunk.district.lights){
+        this.source.addVectors(chunk.root.position,lamp.position)
+        const d=this.source.distanceToSquared(cam.position)
+        if(d>=second)continue
+        const first=d<nearest
+        if(first){
+          pair[1].position.copy(pair[0].position);pair[1].intensity=pair[0].intensity;pair[1].color.copy(pair[0].color)
+          second=nearest;nearest=d
+        }else second=d
+        const light=pair[first?0:1]
+        light.position.copy(this.source);light.intensity=lamp.intensity;light.color.copy(lamp.color)
+      }
+    }
+ }
+ // The last switch reveals a view into Deep orbit. Prepare the meshes
+ // on approach, but hand its collision surfaces to the simulation only
+ // after the player has recorded the required delivery. The temporary
+ // span lives outside the collision buffer, so it can't unlock a gate.
+ private preview(g:Session){
+   const id=g.route.id
+   if(id<79||id>=DAILY-1||g.stream.spans.some(a=>a.row===1))return
+   if(id===79?!g.switched:Math.max(...g.state.rates)<orbitCost(id)){
+     if(this.horizon){
+       this.chunks.get(this.horizon.id)?.release()
+       this.chunks.delete(this.horizon.id)
+       this.horizon=undefined
+     }
+     return
+   }
+   if(!this.horizon){
+     const r=getRoute(id===79?ENDLESS:id+1)
+     const span:Span={id:r.id,r,first:-1000,offset:g.finish,row:1,primary:true,tiles:new Float64Array(r.blocks.length*12)}
+     this.horizon=span
+     this.chunks.set(span.id,new Chunk(this.stage,this.lib,span))
+   }
+   const a=this.horizon
+   fillTiles(a.r,a.tiles,g.time,STEP,false,a.offset)
+ }
  tick(g:Session,t:number,dt:number,cam:T.Camera,show:boolean,free:boolean){
    if(this.rev!==g.stream.revision){
+    this.horizon=undefined
     this.rev=g.stream.revision
     for(const [id,entry] of this.chunks){
       if(!g.stream.spans.some(q=>q.id===id)){
@@ -105,6 +162,8 @@ export class StreamingScene{
       chunk.span=span
     }
    }
+   this.preview(g)
    for(const chunk of this.chunks.values())chunk.tick(g,t,dt,cam,show,free,this.isolated)
+   this.illuminate(cam)
  }
 }

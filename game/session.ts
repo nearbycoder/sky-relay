@@ -152,8 +152,9 @@ export class Session{
    const s=this.state
    if(!this.continuous)return
    const gateId=this.waitingGate
-   if(gateId&&s.lines[s.route]&&openSector(this.core,s,gateId)){
-     this.notify('travel','District online · Keep going');this.refresh()
+   if(gateId&&openSector(this.core,s,gateId)){
+     if(this.exploring)this.notify('press','Crossing online · Keep going')
+     this.refresh()
    }
    checkOrbit(s)
    const next=upcoming(s)

@@ -142,7 +142,7 @@ export class District{
      if(i===0||i===columns-1){
       const lamp=new T.PointLight(glow,18,12)
       lamp.position.set(x-d*5,y+4,z)
-      this.lights.push(lamp);this.power.add(lamp)
+      this.lights.push(lamp)
      }
     }
    }
@@ -176,8 +176,8 @@ export class District{
  }
  tick(g:Session,t:number,dt:number,id=g.route.id){
    const count=population(g.state)
-   const line=g.state.lines[id]
-   this.power.visible=!!line&&line.active&&line.fleet.some(n=>n>0)
+   const live=(k:number)=>{const line=g.state.lines[k];return line?.active&&line.fleet.some(n=>n>0)}
+   this.power.visible=!!(live(id)||live(twin(id)))
    const power=1+Math.min(Math.log2(1+count)/8,1.5)
    for(const a of this.moving)a.obj.rotation[a.axis]+=dt*a.speed*power
    for(const [i,lamp] of this.lights.entries())lamp.intensity=power*(24+Math.sin(t+i)*6)
