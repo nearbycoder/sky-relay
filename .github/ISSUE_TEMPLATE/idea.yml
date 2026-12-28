@@ -1,0 +1,21 @@
+name: Suggest an improvement
+description: Propose a new path, skill or tool, or share playtest feedback.
+title: '[Idea] '
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What would you like to do?
+      description: Describe the moment in play and the change you have in mind.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: How would you tell if it worked?
+      description: Consider the route, cost, player skill or input device involved.
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else?
+      description: Keep save files and personal information private.

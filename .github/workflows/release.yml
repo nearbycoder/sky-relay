@@ -1,0 +1,84 @@
+name: Verify and publish
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sky-relay-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  runtime:
+    name: Compile and test Blood
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - name: Install linker and tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lld rsync
+          npm ci
+      - run: npm run bootstrap
+      - run: npm run test:blood
+      - run: npm run wasm
+      - name: Exercise the freshly built module
+        run: |
+          npm test
+          npm run materials
+
+  browser:
+    name: Play through the browser build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check:format
+      - run: npm run test:extended
+      - name: Build the game and website
+        env:
+          SITE_BASE: /${{ github.event.repository.name }}/
+        run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser -- --workers=1 --reporter=list
+      - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: dist
+
+  deploy:
+    name: Publish GitHub Pages
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [runtime, browser]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Deploy the verified build
+        id: publish
+        uses: actions/deploy-pages@v5
