@@ -173,8 +173,11 @@ export class Batch {
     data.list.push(m.clone())
     data.color.push(new T.Color(color))
   }
-  bake(parent: T.Object3D) {
+  bake(parent: T.Object3D, buffers?: T.InstancedMesh[]) {
     const materials = this.lib.batchMaterials
+    // Carry the landscape's live GPU buffers across origin changes. An
+    // unmatched buffer stays on the previous parent for ordinary disposal.
+    const available = buffers?.splice(0).sort((a, b) => a.instanceMatrix.count - b.instanceMatrix.count)
     for (const { g, list, color, lit, shadow } of this.groups.values()) {
       const tree = g === this.lib.geometry('pine') || g === this.lib.geometry('pine_far')
       const vc = !!g.getAttribute('color'),
@@ -188,10 +191,27 @@ export class Batch {
             : new T.MeshBasicMaterial({ vertexColors: vc })
         materials.set(key, m)
       }
-      const group = new T.InstancedMesh(g, m, list.length)
+      const candidate =
+        available?.findIndex(
+          (mesh) =>
+            mesh.geometry === g &&
+            mesh.material === m &&
+            mesh.castShadow === shadow &&
+            mesh.instanceMatrix.count >= list.length,
+        ) ?? -1
+      const cached = candidate >= 0 ? available!.splice(candidate, 1)[0] : undefined
+      const capacity = buffers ? Math.max(4, T.MathUtils.ceilPowerOfTwo(list.length)) : list.length
+      const group = cached ?? new T.InstancedMesh(g, m, capacity)
+      if (cached) this.lib.sight.release(group)
+      group.count = list.length
+      buffers?.push(group)
       for (let j = 0; j < list.length; j++) {
         group.setMatrixAt(j, list[j])
         group.setColorAt(j, color[j])
+      }
+      if (cached) {
+        group.instanceMatrix.needsUpdate = true
+        group.instanceColor!.needsUpdate = true
       }
       group.castShadow = shadow
       group.receiveShadow = shadow

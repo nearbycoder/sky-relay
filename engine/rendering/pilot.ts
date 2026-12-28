@@ -140,6 +140,7 @@ export class Fleet {
   groups: (Itinerary & { near: T.InstancedMesh; far: T.InstancedMesh; count: number })[] = []
   route: T.Line | null = null
   private matrix = new T.Object3D()
+  private trace?: number[]
   private lastFar = -1
   constructor(
     parent: T.Group,
@@ -151,26 +152,26 @@ export class Fleet {
   rebuild(g: Session) {
     if (this.version === g.networkRevision) return
     this.version = g.networkRevision
-    this.groups.forEach((o) => {
-      o.near.dispose()
-      o.far.dispose()
-    })
-    this.root.clear()
-    this.groups = []
-    if (this.route) {
-      this.route.geometry.dispose()
-      ;(this.route.material as T.Material).dispose()
-      this.route = null
-    }
     const l = g.state.lines[this.id]
-    if (!l) return
-    l.fleet.forEach((n, i) => {
+    // Adopting a faster route changes the clock, not the model's GPU
+    // buffers. Reuse the existing draw whenever its allocation still fits.
+    const spare = new Map(this.groups.map((o) => [o.type, o]))
+    this.groups = []
+    const models = l?.fleet.filter((n) => n > 0).length || 1
+    l?.fleet.forEach((n, i) => {
       if (!n || !l.active || !allowed(g.state, l, i)) return
       const { cycle, recall, pace, plan } = performanceFor(g.core, g.state, this.id, l, i)
       const u = couriers[i]
       // Give each model its own flight altitude. A very dense running line
       // turns into multiple streams, with a bounded number of representatives.
-      const count = Math.min(n, Math.ceil(440 / l.fleet.filter((v) => v > 0).length), 220)
+      const count = Math.min(n, Math.ceil(440 / models), 220)
+      const cached = spare.get(i)
+      if (cached && cached.far.instanceMatrix.count >= count) {
+        Object.assign(cached, { count, cycle, recall, pace, plan })
+        this.groups.push(cached)
+        spare.delete(i)
+        return
+      }
       const near = new T.InstancedMesh(this.lib.geometry(u.id), this.lib.skin, Math.min(count, 12))
       const far = new T.InstancedMesh(this.lib.geometry(u.id + '_far'), this.lib.skin, count)
       near.frustumCulled = far.frustumCulled = false
@@ -178,6 +179,20 @@ export class Fleet {
       this.root.add(near, far)
       this.groups.push({ type: i, near, far, count, cycle, recall, pace, plan })
     })
+    for (const o of spare.values()) {
+      this.root.remove(o.near, o.far)
+      o.near.dispose()
+      o.far.dispose()
+    }
+    if (this.trace === l?.best.path) return
+    this.trace = l?.best.path
+    if (this.route) {
+      this.root.remove(this.route)
+      this.route.geometry.dispose()
+      ;(this.route.material as T.Material).dispose()
+      this.route = null
+    }
+    if (!l) return
     const vertices = []
     for (let i = 0; i < l.best.path.length; i += 5)
       vertices.push(vec(l.best.path[i + 1], l.best.path[i + 2] + 0.68, l.best.path[i + 3]))

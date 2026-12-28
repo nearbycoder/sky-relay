@@ -1,18 +1,35 @@
 // Exercise a local build or the deployed site, relying entirely on the visible UI.
 import { chromium, firefox, webkit, expect } from '@playwright/test'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 const base = new URL((process.argv[2] || 'http://127.0.0.1:5218/sky-relay/').replace(/\/?$/, '/'))
 const name = process.env.RELAY_BROWSER || 'chromium'
 const engine = { chromium, firefox, webkit }[name]
 if (!engine) throw Error('RELAY_BROWSER must be chromium, firefox or webkit')
-const browser = await engine.launch(
-  engine === chromium
-    ? {
-        channel: process.env.CI ? undefined : 'chromium',
-        args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-      }
-    : {},
-)
+// Keep the bundled Firefox app-data directory separate from the desktop browser on macOS.
+const home =
+  engine === firefox && process.platform === 'darwin'
+    ? await mkdtemp(join(tmpdir(), 'sky-relay-fx-'))
+    : undefined
+const cleanup = async () => {
+  if (home) await rm(home, { recursive: true, force: true })
+}
+const browser = await engine
+  .launch(
+    engine === chromium
+      ? {
+          channel: process.env.CI ? undefined : 'chromium',
+          args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+        }
+      : home
+        ? { env: { ...process.env, CFFIXED_USER_HOME: home } }
+        : {},
+  )
+  .catch(async (error) => {
+    await cleanup()
+    throw error
+  })
 await mkdir('build', { recursive: true })
 const errors = []
 const p = await browser.newPage({ viewport: { width: 1440, height: 900 } })
@@ -105,4 +122,5 @@ try {
   throw e
 } finally {
   await browser.close()
+  await cleanup()
 }

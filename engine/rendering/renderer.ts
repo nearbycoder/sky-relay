@@ -230,7 +230,7 @@ export class Viewport {
     this.ambient.intensity += ((night ? 1.08 : 1.46) - this.ambient.intensity) * alpha
     this.ambient.groundColor.lerp(target.setHex(night ? 0x4b3e83 : 0x7d9bda), alpha)
   }
-  private landscape(g: Session) {
+  private landscape(g: Session, previous?: Landscape) {
     const r = g.route,
       cl = sectors[r.sector]
     if (this.environment !== r.sector) this.tintRemaining = 0.9
@@ -248,6 +248,7 @@ export class Viewport {
       cl,
       this.quality === 'High' ? 1.25 : this.quality === 'Low' ? 0.45 : 0.91,
       r.id + g.state.variant * 61,
+      previous,
     )
   }
   private syncWorld(g: Session) {
@@ -262,9 +263,15 @@ export class Viewport {
     }
     this.scenery.position.copy(this.origin).sub(current)
     if (g.route.sector !== this.environment || Math.abs(this.scenery.position.z) > 125) {
-      this.land.dispose()
-      disposeTree(this.scenery, this.lib)
-      this.landscape(g)
+      // Reserve the actual landing frame for the player, the new route
+      // and the HUD. Keep the previous scenery in world space until the
+      // next frame, when the incoming horizon can take over.
+      if (delta.lengthSq() > 0) return
+      const old = this.scenery,
+        prior = this.land
+      this.landscape(g, prior)
+      prior.dispose()
+      disposeTree(old, this.lib)
     }
   }
   resetCamera() {

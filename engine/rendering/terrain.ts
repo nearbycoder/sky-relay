@@ -30,7 +30,7 @@ class Terrain {
     const { r, g, b: blue } = color
     this.colors.push(r, g, blue, r * bl, g * bl, blue * bl, r * cl, g * cl, blue * cl)
   }
-  bake(group: T.Group, lib: Library) {
+  bake(group: T.Group, lib: Library, existing?: T.Mesh) {
     const geometry = new T.BufferGeometry()
     geometry.setAttribute('position', new T.Float32BufferAttribute(this.vertices, 3))
     geometry.setAttribute('color', new T.Float32BufferAttribute(this.colors, 3))
@@ -41,8 +41,14 @@ class Terrain {
     }
     geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
     geometry.computeVertexNormals()
-    const mesh = shape(group, geometry, lib.surface.basalt())
+    const mesh = existing ?? shape(group, geometry, lib.surface.basalt())
+    if (existing) {
+      mesh.geometry.dispose()
+      mesh.geometry = geometry
+      group.add(mesh)
+    }
     mesh.receiveShadow = true
+    return mesh
   }
 }
 
@@ -50,11 +56,22 @@ export class Landscape {
   rotors: T.Mesh[] = []
   water: T.Texture
   stars: T.Points
-  lagoon?: WaterMesh
+  private buffers: T.InstancedMesh[]
+  private ground: T.Mesh
+  private lake?: T.Group
+  private lagoon?: WaterMesh
   dispose() {
     if (this.lagoon) (this.lagoon as unknown as { _reflector: { dispose(): void } })._reflector.dispose()
   }
-  constructor(parent: T.Group, lib: Library, r: Route, cl: Climate, detail: number, seed: number) {
+  constructor(
+    parent: T.Group,
+    lib: Library,
+    r: Route,
+    cl: Climate,
+    detail: number,
+    seed: number,
+    previous?: Landscape,
+  ) {
     const rng = random(1187 + seed)
     const batch = new Batch(lib),
       terrain = new Terrain()
@@ -370,18 +387,27 @@ export class Landscape {
           last = pt
         }
       }
-    terrain.bake(parent, lib)
-    batch.bake(parent)
-    if ([0, 1, 2, 3].includes(r.sector)) {
-      const surface = -3.14 - (r.id < 80 ? base(r.id) : 0),
-        bedY = surface - 2.72
+    this.ground = terrain.bake(parent, lib, previous?.ground)
+    this.buffers = previous?.buffers ?? []
+    batch.bake(parent, this.buffers)
+    // WaterMesh owns a reflector, a render target and a node graph. Retain
+    // all three when the world origin moves. A fresh renderer quality or
+    // a fast travel still takes the full load path.
+    const wet = r.sector < 4
+    if (previous?.lake) {
+      this.lake = previous.lake
+      this.lagoon = previous.lagoon
+      previous.lagoon = undefined
+      previous.lake = undefined
+    } else if (wet) {
+      this.lake = new T.Group()
       const bed = shape(
-        parent,
+        this.lake,
         new T.PlaneGeometry(420, 486),
         riverbed(lib.surface, new T.Color(0x026e8c)),
         0,
-        bedY,
-        middle,
+        -2.72,
+        0,
       )
       bed.rotation.x = -Math.PI / 2
       bed.receiveShadow = true
@@ -397,12 +423,16 @@ export class Landscape {
           resolutionScale: detail > 1 ? 0.58 : 0.34,
           fog: true,
         })
-        water.position.set(0, surface, middle)
         water.rotation.x = -Math.PI / 2
         water.material.depthWrite = false
-        parent.add(water)
+        this.lake.add(water)
         this.lagoon = water
       }
+    }
+    if (this.lake) {
+      this.lake.visible = wet
+      this.lake.position.set(0, -3.14 - (r.id < 80 ? base(r.id) : 0), middle)
+      parent.add(this.lake)
     }
     const fireflies = new T.BufferGeometry()
     const loc = []
