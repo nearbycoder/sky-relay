@@ -202,3 +202,49 @@ test('the first hidden workshop shows its upgrade before the award and keeps it 
   await expect(wind).toContainText('Spillway · 1/5')
   await expect(wind).toContainText('4% of momentum')
 })
+
+test('a linked file edited elsewhere keeps its contents and the pause warning stays visible', async ({
+  page: p,
+}) => {
+  // Only the chooser is simulated. Use this test context's own private
+  // filesystem for actual reads, writes and external edits.
+  await p.addInitScript(() => {
+    Object.defineProperty(window, 'showSaveFilePicker', {
+      configurable: true,
+      value: async () => {
+        const root = await navigator.storage.getDirectory()
+        return root.getFileHandle('journey.json', { create: true })
+      },
+    })
+  })
+  await launch(p)
+  await saves(p)
+  const link = p.locator('[data-act=mirror]')
+  await link.click()
+  await expect(p.locator('[data-act=unlink]')).toBeVisible()
+  const read = () =>
+    p.evaluate(async () => {
+      const file = await (await navigator.storage.getDirectory()).getFileHandle('journey.json')
+      return (await file.getFile()).text()
+    })
+  const first = await read()
+  expect(first.length).toBeGreaterThan(100)
+  const save = p.locator('[data-act=saveNow]')
+  await save.click()
+  await expect(p.locator('#toast')).toContainText('Saved to slot')
+  expect(await read()).not.toEqual(first)
+  await p.evaluate(async () => {
+    const file = await (await navigator.storage.getDirectory()).getFileHandle('journey.json')
+    const stream = await file.createWritable()
+    await stream.write('External revision')
+    await stream.close()
+  })
+  await save.click()
+  await expect(link).toBeVisible()
+  await expect(p.locator('#toast')).toContainText('Mirror paused')
+  await expect(p.locator('.panel.saves')).toContainText('The cloud file changed')
+  expect(await read()).toBe('External revision')
+  await link.click()
+  await expect(p.locator('#toast')).toContainText('new, empty')
+  expect(await read()).toBe('External revision')
+})

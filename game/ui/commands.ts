@@ -363,10 +363,12 @@ export class Commands {
       return
     }
     if (a === 'saveNow') {
+      const wasLinked = store.linked
       if (await store.save(s, true)) {
         await l.load()
         p.draw(true)
-        this.toast('Saved to slot ' + store.slot)
+        // A successful local write can still have paused the linked file.
+        if (!wasLinked || store.linked) this.toast('Saved to slot ' + store.slot)
       }
       return
     }

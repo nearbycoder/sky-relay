@@ -49,7 +49,10 @@ export class LibraryScreens {
     </article>`
       })
       .join('')
-    const warning = store.warning ? notice(escapeText(store.warning), 'triangle-alert') : ''
+    const warning = [store.warning, store.mirrorWarning]
+      .filter(Boolean)
+      .map((message) => notice(escapeText(message), 'triangle-alert'))
+      .join('')
     return `<div class="scroll">${warning}<div class="slotgrid">${cards}</div>
    <div class="row wrap">${btn('export', 'Export', 'sm ghost', false, 'download') + btn('import', 'Import', 'sm ghost', false, 'upload') + btn('backup', 'Restore backup', 'sm ghost', !this.prior, 'undo-2') + btn('reset', 'Reset slot', 'sm ghost', false, 'trash-2')}</div>
    ${notice('Autosaves in ' + store.driver + ' every ten seconds and after major changes. Export a copy before clearing browser storage. ' + (offlineLimit(this.g.core, s) ? 'Offline limit · ' + duration(offlineLimit(this.g.core, s)) : 'This mode has no offline income.'), 'save')}

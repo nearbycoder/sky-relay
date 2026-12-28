@@ -85,12 +85,14 @@ export class SaveStore {
   private listed = new Map<number, string>()
   private mirror?: FileSystemFileHandle
   private mirrorTime = 0
+  private mirrorSize = 0
   private mirrorTick = 0
   private get slotKey() {
     return slotKey(this.slot)
   }
   slot = 1
   warning = ''
+  mirrorWarning = ''
   protected = false
   constructor(
     public core: Core,
@@ -306,7 +308,8 @@ export class SaveStore {
             await this.sync(body)
           } catch (e) {
             this.unlink()
-            this.notify('Local save complete. Mirror paused. ' + (e as Error).message)
+            this.mirrorWarning = 'Local save complete. Mirror paused. ' + (e as Error).message
+            this.notify(this.mirrorWarning)
           }
         }
         return true
@@ -351,20 +354,24 @@ export class SaveStore {
     const current = await handle.getFile()
     if (current.size)
       throw Error('Choose a new, empty mirror file. Existing files can be imported from Saves.')
+    this.mirrorWarning = ''
     this.mirror = handle
+    this.mirrorSize = current.size
     this.mirrorTime = current.lastModified
     this.mirrorTick = 0
     await this.save(s, true)
   }
   unlink() {
     this.mirror = undefined
-    this.mirrorTime = 0
+    this.mirrorWarning = ''
+    this.mirrorSize = this.mirrorTime = 0
   }
   private async sync(body: string) {
     const h = this.mirror
     if (!h) return
     const f = await h.getFile()
-    if (f.lastModified !== this.mirrorTime) throw Error('The cloud file changed. Import it to continue.')
+    if (f.size !== this.mirrorSize || f.lastModified !== this.mirrorTime)
+      throw Error('The cloud file changed. Import it to continue.')
     const w = await h.createWritable()
     try {
       await w.write(body)
@@ -373,7 +380,9 @@ export class SaveStore {
       await w.abort().catch(() => {})
       throw e
     }
-    this.mirrorTime = (await h.getFile()).lastModified
+    const saved = await h.getFile()
+    this.mirrorTime = saved.lastModified
+    this.mirrorSize = saved.size
   }
 }
 export function download(name: string, body: string) {
