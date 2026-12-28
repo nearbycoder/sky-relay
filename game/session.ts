@@ -10,7 +10,7 @@ import {routeFor} from './infrastructure'
 import {buy,configure,rank,boost,specific} from './economy/upgrades'
 import {allowed,compute,deploy} from './automation/network'
 
-export type Cue='jump'|'double'|'land'|'dash'|'pickup'|'fall'|'finish'|'best'|'upgrade'|'deploy'|'alert'|'boost'|'travel'|'secret'|'ascend'|'medal'|'press'
+export type Cue='jump'|'double'|'land'|'dash'|'pickup'|'fall'|'finish'|'best'|'upgrade'|'deploy'|'alert'|'boost'|'travel'|'respawn'|'secret'|'ascend'|'medal'|'press'
 export interface Notice {type:Cue;text?:string;position?:Vec;value?:number}
 export interface Input{
  x:number;z:number;lookX:number;lookZ:number;press:boolean;held:boolean;dash:boolean;sprint:boolean;dive:boolean;
@@ -63,6 +63,13 @@ export class Session{
  get line(){return this.state.lines[this.state.route]}
  get finish(){return this.route.blocks[this.route.finish].at}
  get position():Vec{return [this.p[0],this.p[1],this.p[2]]}
+ private prior:Vec=[0,0,1.25]
+ // Graphics interpolate only between adjacent 120 Hz poses. Input, collision,
+ // timestamps and recorded routes always use the current simulation pose.
+ renderPosition(alpha:number):Vec{
+   const a=this.prior,p=this.p
+   return [a[0]+(p[0]-a[0])*alpha,a[1]+(p[1]-a[1])*alpha,a[2]+(p[2]-a[2])*alpha]
+ }
  get atTerminal(){return this.p[6]===1||this.p[6]===this.route.finish+1||this.result!==null}
  notify(type:Cue,text?:string,position?:Vec,value?:number){this.events.push({type,text,position,value})}
  refresh(){
@@ -89,7 +96,7 @@ export class Session{
  }
  reset(){
   this.receipt=null;this.exploring=false
-  this.p.fill(0);this.p[6]=1;this.p[2]=1.25
+  this.p.fill(0);this.p[6]=1;this.p[2]=1.25;this.prior=this.position;this.hazardImmune=0
   this.collected.clear();this.path=[];this.shortcut=false;this.started=false;this.elapsed=0
   this.switched=false;this.result=null;this.cargo=false;this.lowGravity=0;this.gateDelay=0;this.activeAnchor=-1;this.lastCell=-1;this.warned=0;this.checkpoint=-1;this.fallen=0;this.lastSafe=0
   this.stream.rebuild(this.state,this.route,this.time)
@@ -108,7 +115,7 @@ export class Session{
  private enter(span:Span,support:number,keepRun=false){
    const p=this.p,s=this.state
    const delta=span.offset
-   for(let i=0;i<3;i++){p[i]-=delta[i];p[20+i]-=delta[i]}
+   for(let i=0;i<3;i++){p[i]-=delta[i];this.prior[i]-=delta[i];p[20+i]-=delta[i]}
    this.lastSafe-=delta[1]
    if(p[19]>-999)p[19]-=delta[1]
    this.route=span.r;s.route=span.id
@@ -256,6 +263,7 @@ export class Session{
  }
  tick(input:Input){
   const s=this.state,c=this.core.controls,p=this.p,tiles=this.core.tiles,r=this.route
+  this.prior[0]=p[0];this.prior[1]=p[1];this.prior[2]=p[2]
   this.ticks++
   this.economySteps++
   if(this.economySteps===12){
@@ -265,7 +273,7 @@ export class Session{
   this.warned-=STEP
   this.gateDelay-=STEP
   this.hazardImmune-=STEP
-  if(this.ticks%120===0&&this.continuous)this.extend()
+  if(this.ticks%120===0&&this.continuous){this.extend();if(this.route!==r)return}
   if(this.ticks%120===0&&Object.values(s.lines).some(l=>l.threshold>0)){
    this.production=compute(this.core,s);s.rates=this.production.rates
   }
@@ -274,7 +282,7 @@ export class Session{
   this.stream.tick(this.time,this.switched)
   if(this.fallen>0){
    this.fallen-=STEP
-   if(this.fallen<=0)this.reset()
+   if(this.fallen<=0){this.reset();this.notify('respawn')}
    return
   }
   const leaving=!this.receipt||p[2]<0.54||Math.abs(p[0])>1.5||input.press||input.dash||input.launch||input.blink
@@ -291,7 +299,11 @@ export class Session{
    if(s.balances[0]>log(STEP))s.balances[0]=this.core.subtract(s.balances[0],log(STEP))
   }
   if(p[16]&1)this.notify(p[9]?'double':'jump',undefined,this.position)
-  if(p[16]&2)this.notify('land',undefined,this.position)
+  if(p[16]&2){
+    this.notify('land',undefined,this.position)
+    // Give a buffered jump time to fire when a rotating bar crosses a landing.
+    this.hazardImmune=0.135
+  }
   if(p[16]&(4|16|64|256))this.notify('dash',undefined,this.position)
   if(p[16]&8){
     if(r.blocks.some(b=>b.kind==='boost'&&dist(b.at,p)<4))this.shortcut=true

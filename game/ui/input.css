@@ -1,0 +1,139 @@
+/* The geometry of a prompt conveys the physical control as well as the letter. */
+.key-help{display:inline-flex;align-items:center}
+#help .key-help+.key-help{margin-left:-4px}
+.pad-help,.pad-legend,.touch-only,#touch{display:none}
+[data-input=pad] .key-help,[data-input=pad] .keys-only,[data-input=touch] .key-help,[data-input=touch] .keys-only{display:none!important}
+[data-input=pad] .pad-help,[data-input=pad] #dock .pad-help{display:inline-flex;align-items:center;gap:5px}
+[data-input=pad] .pad-help.guide-pad,[data-input=touch] .touch-only{display:inline}
+[data-input=touch] #hud .touch-only{display:none}
+.xbox,[data-input=pad] #hud .xbox,.bind .xbox{font:900 13px/1 Archivo,Arial,sans-serif;letter-spacing:-.025em;color:#f7fbff;display:inline-flex;align-items:center;justify-content:center;flex:none;vertical-align:middle;min-width:23px;height:23px;box-sizing:border-box;text-shadow:none}
+.xbox.face,.xbox.stick,.xbox.system,.xbox.trigger,.xbox.bumper{border-radius:50%;background:linear-gradient(#3a4759,#0f1520);border:1px solid #b8c4d4;box-shadow:0 2px 1px #010c1c99,inset 0 -1px 1px #040912}
+.xbox.face{color:var(--button)!important;border-color:var(--button);box-shadow:0 2px 1px #010c1c99,inset 0 -2px 1px #040912,0 0 8px color-mix(in srgb,var(--button),transparent 80%)}
+.x-A{--button:#9cee53}.x-B{--button:#ff7767}.x-X{--button:#69caff}.x-Y{--button:#ffe334}
+.xbox.stick{font-size:10px!important;box-shadow:0 0 0 2px #0a1624,0 0 0 3px #91a6bf}
+.xbox.bumper,.xbox.trigger{width:30px;height:20px;font-size:11px!important;border-radius:7px}
+.xbox.trigger{border-radius:9px 9px 5px 5px}
+.xbox.system{min-width:21px!important;height:21px!important}
+#hud .xbox.system svg{color:white;width:14px;height:14px}
+#hud .pause-tag{font:700 12px Archivo;gap:7px;padding:5px 10px;background:var(--pane);border-radius:10px}
+[data-input=pad] .tr .row{display:none}
+[data-input=pad] #reward .rerun{gap:5px}
+[data-input=pad] #help{gap:10px}
+[data-input=pad] #help .stick{margin-inline:2px 3px}
+[data-input=pad] #screen{padding-bottom:65px}
+[data-input=pad] #screen .pad-legend{position:absolute;inset:auto 0 0;display:flex;gap:26px;justify-content:center;align-items:center;padding:13px;background:#071b35f5;z-index:6;border-top:var(--border);pointer-events:none}
+.pad-legend>span,.bind{display:flex;align-items:center;gap:8px;font:700 14px Archivo}
+.pad-legend .stick{margin-right:3px}
+.pad-guide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0}
+.pad-guide section{background:#8ab1dd0a;border-radius:16px;padding:19px;border:var(--border)}
+.pad-guide h3{font:790 16px Archivo;color:var(--sun);margin-bottom:14px}
+.bind{min-height:36px;gap:6px}
+.bind>span:last-child{margin-left:5px}
+.bind small{color:#adc8db}
+[data-input=pad] #screen :focus{outline:3px solid var(--sun)!important;outline-offset:1px;box-shadow:0 0 16px #ffc82d37;position:relative;z-index:2}
+[data-input=pad] #screen .tabrow button:focus{outline-offset:-3px;border-radius:6px}
+[data-input=pad] .panel{animation:none}
+[data-input=pad] .survey .bench{max-height:calc(100dvh - 90px);bottom:70px}
+[data-input=pad] .survey-tools span{display:none}
+[data-input=pad] .survey .pad-legend{justify-content:flex-end;padding-right:25px}
+#screen :is(button,input,select,a){scroll-margin:10px}
+#screen .tabrow{-webkit-overflow-scrolling:touch;touch-action:pan-x;overscroll-behavior:contain}
+#screen input[type=range]{touch-action:none}
+#screen .action:active{transform:translateY(1px)}
+/* Movement and look each own a pointer. A third touch can tap an ability. */
+body[data-input=touch]:not(.open) #touch{display:block;position:fixed;inset:0;pointer-events:none;touch-action:none;
+ --unit:clamp(42px, min(13vw,8.4vh),60px);
+ --edge:max(21px,env(safe-area-inset-right),env(safe-area-inset-left));
+ --base:max(32px,env(safe-area-inset-bottom));
+ --size:calc(var(--unit) * var(--target));--space:calc(var(--size) + 8px)}
+#touch.southpaw{transform:scaleX(-1)}
+#touch.southpaw :is(button svg){transform:scaleX(-1)}
+#touch.southpaw #stick{direction:ltr}
+#hud .tool>.key-help:not(:has(kbd)){display:none}
+@media(max-height:560px){#help{padding:7px 11px;font-size:12px}#abilities{display:none}.tl:has(#reward:not([hidden])) #mode-hint{display:none}}
+@media(max-width:560px){[data-input=touch] #clock{display:none}[data-input=touch] .tl #mode-hint{max-width:170px}}
+@media(max-width:540px) and (max-height:720px){[data-input=touch] #mode-hint{display:none}}
+#touch>*{pointer-events:auto;position:absolute;display:grid;place-items:center;bottom:var(--base);border-radius:50%;width:var(--size);height:var(--size);border:1.5px solid #f2fbff8c;color:white;background:#081f40a3;box-shadow:0 5px 15px #04213f2e,inset 0 -3px 6px #06294c1f;backdrop-filter:blur(7px);touch-action:none;-webkit-touch-callout:none}
+#touch button.held{background:#1b77caed;transform:scale(.91);box-shadow:0 0 13px #74e5ff7d}
+#touch #stick{width:calc(var(--size)*2.08);height:calc(var(--size)*2.08);left:var(--edge);background:#07244855;border:2px solid #ffffff70;backdrop-filter:blur(3px);transition:opacity .13s}
+#stick:before{content:"";position:absolute;inset:15%;border:1px solid #ffffff45;border-radius:50%}
+#stick:after{content:"";position:absolute;inset:4%;background:linear-gradient(#d1eaff,#fff);clip-path:polygon(46% 5%,50% 0%,54% 5%,46% 5%,46% 95%,50% 100%,54% 95%,46% 95%,46% 5%,5% 46%,0 50%,5% 54%,5% 46%,46% 5%,95% 46%,100% 50%,95% 54%,95% 46%,46% 5%);opacity:.65}
+#thumb{border:2px solid white;position:relative;width:46%;height:46%;border-radius:50%;background:#f0faffb0;box-shadow:0 2px 5px #0520444d;pointer-events:none}
+.held #thumb{background:var(--sun);border-color:#ffe794;box-shadow:0 0 15px #ffcf3552}
+#touch [data-touch=jump]{right:var(--edge);width:calc(var(--size)*1.52);height:calc(var(--size)*1.52);color:var(--dark);background:linear-gradient(#ffdf5b,#ffbd28);border:2px solid #fff099;box-shadow:0 4px 0 #df8411,0 6px 23px #10274b45}
+#touch [data-touch=jump].held{background:#fff5ac}
+#touch [data-touch=jump] svg{stroke-width:2.8}
+#touch [data-touch=dash]{right:calc(var(--edge) + var(--space)*1.51);bottom:calc(var(--base) + 2px)}
+#touch [data-touch=grapple]{right:var(--edge);bottom:calc(var(--base) + var(--space)*1.51)}
+#touch [data-touch=dive]{right:calc(var(--edge) + var(--space)*1.19);bottom:calc(var(--base) + var(--space)*1.18)}
+#touch [data-touch=flight]{right:calc(var(--edge) + var(--space)*1.12);bottom:calc(var(--base) + var(--space)*2.24)}
+#touch [data-touch=blink]{right:var(--edge);bottom:calc(var(--base) + var(--space)*2.55)}
+#touch [data-touch=sprint]{left:calc(var(--edge) + var(--space)*1.37);bottom:calc(var(--base) + var(--space)*1.91)}
+#touch [data-touch=launch]{left:calc(var(--edge) + var(--space)*.25);bottom:calc(var(--base) + var(--space)*2.12)}
+#touch [data-touch=reverse]{left:calc(var(--edge) + var(--space)*.96);bottom:calc(var(--base) + var(--space)*2.95)}
+#touch [data-touch=recenter],#touch [data-touch=restart]{width:43px;height:43px;bottom:max(12px,env(safe-area-inset-bottom));background:var(--pane);border:var(--border);border-radius:12px}
+#touch [data-touch=recenter]{right:calc(50% - 158px)}
+#touch [data-touch=restart]{left:calc(50% - 158px)}
+[data-input=touch] #help,[data-input=touch] #abilities{display:none}
+[data-input=touch] #dock{left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);gap:7px}
+[data-input=touch] #dock .tool{padding:0;height:43px;min-width:43px;width:43px;border-radius:12px;justify-content:center}
+[data-input=touch] #dock .tool span{display:none}
+[data-input=touch] #hud.minimal #dock{display:none}
+[data-input=touch] .tr .round{min-width:40px;min-height:40px}
+[data-input=touch] #screen.survey{touch-action:none}
+[data-input=touch] .survey-tools span{font-size:11px}
+[data-input=touch] #screen{padding-top:max(env(safe-area-inset-top),10px);padding-bottom:max(env(safe-area-inset-bottom),10px)}
+[data-input=touch] .tr{right:max(env(safe-area-inset-right),var(--gutter))}
+[data-input=touch] .tl{left:max(env(safe-area-inset-left),var(--gutter))}
+[data-input=touch] .tr,[data-input=touch] .tl{margin-top:env(safe-area-inset-top)}
+@media(max-width:1380px){
+ [data-input=pad] #help{bottom:calc(var(--gutter) + 66px)}
+}
+@media(max-width:990px){
+ [data-input=pad] #screen .pad-legend{gap:14px;padding:9px}
+ [data-input=pad] #screen .pad-legend span{font-size:12px}
+ [data-input=pad] #screen{padding-bottom:52px}
+ [data-input=pad] .survey .bench{bottom:52px;max-height:calc(100dvh - 62px)}
+ [data-input=pad] .tool{padding:0 8px;gap:5px}
+ .pad-legend span{gap:5px}
+}
+@media(max-width:720px){
+ .pad-guide{grid-template-columns:1fr}
+ [data-input=pad] .survey .bench{max-height:calc(52dvh - 55px)}
+ [data-input=pad] #screen .pad-legend{gap:13px;justify-content:center}
+ [data-input=pad] #screen .pad-legend span:nth-child(n+4){display:none}
+ [data-input=pad] #dock .tool{min-width:42px}
+ [data-input=pad] #dock{gap:4px}
+ [data-input=pad] #help{gap:7px}
+}
+@media(max-width:735px),(orientation:portrait){
+ body[data-input=touch]:not(.open) #touch{--base:max(84px,calc(env(safe-area-inset-bottom) + 72px));--edge:18px;--unit:clamp(42px,min(12.8vw,7.2vh),59px)}
+}
+@media(max-height:490px) and (orientation:landscape){
+ body[data-input=touch]:not(.open) #touch{--base:max(19px,env(safe-area-inset-bottom));--edge:max(17px,env(safe-area-inset-left),env(safe-area-inset-right));--unit:clamp(41px,10vh,48px)}
+ [data-input=touch] .tr .row{gap:8px}
+ [data-input=touch] .tr .round{height:40px;width:40px}
+ [data-input=touch] #hud .tool{height:40px;width:40px}
+ [data-input=touch] #dock{bottom:max(9px,env(safe-area-inset-bottom))}
+ [data-input=touch] .tl{gap:5px}
+ [data-input=touch] #clock{display:none}
+ [data-input=touch] .bank{display:none}
+ [data-input=touch] #reward{width:163px}
+ [data-input=touch] #mode-hint{max-width:25vw}
+}
+@media(max-width:680px) and (orientation:landscape){
+ #touch [data-touch=recenter],#touch [data-touch=restart]{width:38px;height:38px}
+ #touch [data-touch=recenter]{right:calc(50% - 137px)}
+ #touch [data-touch=restart]{left:calc(50% - 137px)}
+ [data-input=touch] #dock{gap:4px}
+ [data-input=touch] #dock .tool{min-width:39px;height:38px;width:39px}
+}
+@media(max-width:355px){
+ #touch [data-touch=recenter]{right:calc(50% - 141px)}
+ #touch [data-touch=restart]{left:calc(50% - 141px)}
+ [data-input=touch] #dock .tool{min-width:39px;width:39px}
+ [data-input=touch] #dock{gap:4px}
+}
+#screen .skill p .key-help kbd{padding:1px 5px;font-size:11px}
+#screen .skill p .pad-help{vertical-align:middle}
+#screen .skill .legend-word{color:#eff7ff;font-weight:780}

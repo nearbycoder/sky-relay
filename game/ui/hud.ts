@@ -7,6 +7,9 @@ import type {Viewport} from '../../engine/rendering/renderer'
 import {allowed,capacity,deployCost} from '../automation/network'
 import {modeHint} from '../modes'
 import {gate,activeLines} from '../progression'
+import {touch} from './touch'
+import {control,xbox} from './button'
+export {control,key} from './button'
 import {pretty,type Options,type Action} from '../../engine/input'
 import {artifactId,relics} from '../../worlds/hollows'
 import {lane,twin} from '../../worlds/topology'
@@ -16,8 +19,6 @@ export function currency(id:number,size=21){return id===0?crystal(size):icon(ico
 export function round(action:string,label:string,symbol:string,size=20){
  return `<button class="round" aria-label="${label}" data-act="${action}" title="${label}">${icon(symbol,size)}</button>`
 }
-export function key(name:string){return '<kbd>'+escapeText(name)+'</kbd>'}
-export function control(o:Options,name:Action){return key(pretty(o.keys[name]))}
 export function tokens(core:Core,s:Session['state'],opts:Options){
  return s.balances.map((b,i)=>i===0||b>ZERO/2||s.rates[i]>ZERO/2?`<span class="token" title="${resources[i]}">${currency(i,20)}<b data-wallet="${i}">${s.mode==='Sandbox'?'∞':format(b,opts.notation)}</b></span>`:'').join('')
 }
@@ -52,7 +53,7 @@ export class Hud{
    </button>
    <div class="tr">
     <div class="row">${round('sound',o.sound?'Mute':'Unmute',o.sound?'volume-2':'volume-x')}${round('fullscreen','Fullscreen',document.fullscreenElement?'minimize':'maximize')}${round('menu','Pause menu','menu',22)}</div>
-    <div id="clock"></div><span id="stats"></span>
+    <div class="pad-help pause-tag">${xbox('Menu')} Menu</div><div id="clock"></div><span id="stats"></span>
    </div>
    <div class="world-label" id="target"></div>
    <div class="world-label" id="nook-label"></div>
@@ -62,17 +63,13 @@ export class Hud{
    <div class="world-label" id="terminal-label"></div>
    <div id="dock">${tool('upgrades','Upgrades','chevrons-up','hot')}${tool('couriers','Couriers','bot')}${tool('map','Map','map')}${tool('build','Build','construction')}</div>
    <div id="help"></div><div id="abilities"></div>
-   <div class="touch" id="touch">
-    <div data-touch="stick" aria-label="Joystick"><i id="thumb"></i></div>
-    <button data-touch="jump" aria-label="Jump">${icon('arrow-up',34)}</button><button data-touch="dash" aria-label="Dash">${icon('fast-forward',21)}</button>
-    <button data-touch="sprint" aria-label="Sprint">${icon('footprints',20)}</button>
-   </div>
   `
-  this.route=r.id;this.lastRev=-1;this.lastCount='';this.lastHint=''
+  this.route=r.id;this.lastRev=-1;this.lastCount='';this.lastHint='';this.lastRate=-1
   this.refresh()
  }
  refresh(){
   const g=this.g,s=g.state,r=g.route,o=this.opts,l=g.line
+  touch(s,o)
   const n=population(s)
   const id=twin(r.id)
   let hint=g.exploring?'Exploring · Return to launch to record a run.':g.receipt&&id>=0&&g.p[2]>-4.2?'Head left or right. Both paths rejoin.':''
@@ -94,7 +91,7 @@ export class Hud{
      '<div class="earned">'+currency(data.resource,18)+' +'+format(data.reward,o.notation)+' '+resources[data.resource]+value+'</div>'+
      (current.id===0&&!dbl?'<button data-act="fastbuy" '+(s.balances[0]<log(24)?'disabled':'')+'>'+icon('chevrons-up',16)+' Double jump <span>'+crystal(14)+'24</span></button>':'')+
      (paid?'<small>'+icon('bot',15)+' '+format(g.production.byLine[current.id],o.notation)+'/s · Couriers online</small>':unlocked?'<button data-act="fastdeploy" '+(s.balances[0]<unit||n>=capacity(s)?'disabled':'')+'>'+icon('bot',16)+' Deploy Runner <span>'+crystal(14)+format(unit,o.notation)+'</span></button>':'<button data-act="assign:'+current.id+'">'+icon('bot',16)+' Choose a courier</button>')+
-     '<button class="rerun" data-act="rerun">'+icon('rotate-ccw',15)+(current.id===0&&dbl&&!data.run.shortcut?'Try shortcut':'Run again')+'</button>'
+     '<button class="rerun" data-act="rerun">'+icon('rotate-ccw',15)+'<span class="pad-help">'+xbox('Left')+'</span>'+(current.id===0&&dbl&&!data.run.shortcut?'Try shortcut':'Run again')+'</button>'
   }
   for(const [el,dir] of [['#fork-left',-1],['#fork-right',1]] as const){
    const a=g.stream.spans.find(v=>v.row===0&&lane(v.id)===dir)
@@ -105,10 +102,8 @@ export class Hud{
   $('#nook-label').innerHTML='<div>'+icon('sparkles',15)+' '+relics[artifactId(r.id)][0]+'</div><i></i>'
   const ability=(id:string,name:string,action:Action,symbol:string)=>rank(s,id)?`<div data-ability="${id}">${icon(symbol,19)}${name} ${control(o,action)}</div>`:''
   $('#abilities').innerHTML=ability('double','Double jump','jump','chevrons-up')+ability('dash','Dash','dash','fast-forward')+ability('hook','Grapple','grapple','cable')+ability('flight','Fly','flight','rocket')
-  $('#btn-couriers span').textContent=n?'Couriers · '+n:'Couriers'
+  $('#btn-couriers>span').textContent=n?'Couriers · '+n:'Couriers'
   $('#btn-build').hidden=r.sector===0&&!l&&!n&&s.mode!=='Sandbox'
-  $('#touch [data-touch="dash"]').toggleAttribute('hidden',!rank(s,'dash'))
-  $('#touch [data-touch="sprint"]').toggleAttribute('hidden',!rank(s,'sprint'))
   $('#target').innerHTML=`<div>${icon('flag',13,'solid')}<span>Relay</span><b></b></div><i></i>`
   $('#pad-label').innerHTML=`<div>${icon(rank(s,'double')?'chevrons-up':'lock',14)}<span>${rank(s,'double')?'Launch pad':'Double jump'}</span></div><i></i>`
   $('#terminal-label').innerHTML=`<button data-act="upgrades">${icon('chevrons-up',15)}<span>Upgrades</span>${control(o,'upgrades')}</button><i></i>`
@@ -152,7 +147,9 @@ export class Hud{
   const terminal=dist(p,[-3.56,0,-1.38])<2.8&&!g.receipt
   const loc=(selector:string,v:ReturnType<Viewport['project']>,visible:boolean)=>{
    const el=$(selector)
-   el.hidden=!v.visible||!visible||v.y<60||v.y>innerHeight-82
+   const narrow=innerWidth<570,compact=innerHeight<520
+   const minY=compact?107:narrow?185:innerWidth<=1250&&s.balances.some((b,i)=>i>0&&b>ZERO/2)?154:101
+   el.hidden=!v.visible||!visible||v.y<minY||v.y>innerHeight-82||v.x<43||v.x>innerWidth-43
    if(!el.hidden)el.style.transform='translate('+v.x+'px,'+v.y+'px) translate(-50%,-100%)'
   }
   loc('#terminal-label',view.project([-3.56,2.21,-1.38]),terminal)
@@ -175,7 +172,7 @@ export class Hud{
   let which=gamepad?'pad':terminal?'terminal':!g.started?'idle':g.fallen>0?'fall':g.elapsed<11&&!g.line?'start':'run'
   if(this.lastHint!==which){
    this.lastHint=which
-   const hint=which==='pad'?key('L')+' Move '+key('A')+' Jump '+key('R')+' Look':which==='terminal'?control(o,'upgrades')+' Open terminal':which==='idle'?control(o,'forward')+control(o,'left')+control(o,'back')+control(o,'right')+' Move <i></i>'+control(o,'jump')+' Jump <i></i>'+icon('mouse',17)+' Drag to look':which==='start'?control(o,'jump')+' Hold for a higher jump <i></i>'+control(o,'restart')+' Retry':which==='fall'?'Returning to launch…':control(o,'restart')+' Retry <i></i>'+control(o,'recenter')+' Center camera'
+   const hint=which==='pad'?xbox('LS')+' Move <i></i>'+xbox('A')+' Jump <i></i>'+xbox('RS')+' Look':which==='terminal'?control(o,'upgrades')+' Open terminal':which==='idle'?control(o,'forward')+control(o,'left')+control(o,'back')+control(o,'right')+' Move <i></i>'+control(o,'jump')+' Jump <i></i>'+icon('mouse',17)+' Drag to look':which==='start'?control(o,'jump')+' Hold for a higher jump <i></i>'+control(o,'restart')+' Retry':which==='fall'?'Returning to launch…':control(o,'restart')+' Retry <i></i>'+control(o,'recenter')+' Center camera'
    $('#help').innerHTML=hint;$('#help').hidden=!o.hints
   }
  }

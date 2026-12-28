@@ -11,6 +11,7 @@ export class Pilot{
  head:T.Mesh; arms:T.Mesh[]=[];legs:T.Mesh[]=[];boots:T.Sprite[]=[]
  scarf:T.Mesh<T.BufferGeometry>
  rest:Float32Array;shadow:T.Mesh;step=0;motion=0;compress=0;wasGround=true
+ private air=0;private dash=0;private glide=0;private slide=0
  constructor(parent:T.Group,lib:Library){
   parent.add(this.group);this.group.add(this.body)
   this.group.scale.setScalar(0.9)
@@ -30,7 +31,7 @@ export class Pilot{
   this.shadow.rotation.x=-Math.PI/2;this.shadow.scale.set(1.49,1.09,1)
   this.reset()
  }
- reset(){this.group.rotation.y=Math.PI;this.motion=0;this.compress=0}
+ reset(){this.group.rotation.y=Math.PI;this.motion=0;this.compress=0;this.air=this.dash=this.glide=this.slide=0;this.wasGround=true}
  update(p:View,t:number,dt:number,position:Vec){
   const vel=Math.hypot(p[3],p[5]),ground=p[6]>0
   const stride=clamp(vel/6,0,1)
@@ -46,16 +47,21 @@ export class Pilot{
   this.wasGround=ground
   this.step+=dt*(6+Math.min(vel,13)*1.25)
   const run=Math.sin(this.step)*this.motion,bob=Math.sin(t*2.62)*0.019
-  const dash=p[10]>0,slide=p[30]>0,glide=!ground&&p[4]<-0.5&&p[4]>=-3.7
-  this.body.position.y=0.756+(ground?(Math.abs(run)*0.089+bob-this.compress-(slide?0.27:0)):0.054)
-  this.body.rotation.set((dash?0.9:slide?0.68:0.19*this.motion),run*0.114,ground?-run*0.064:0.11*Math.sin(t*6))
+  const blend=1-Math.exp(-dt*22)
+  this.air+=((ground?0:1)-this.air)*blend
+  this.dash+=((p[10]>0?1:0)-this.dash)*blend
+  this.slide+=((p[30]>0?1:0)-this.slide)*blend
+  this.glide+=((!ground&&p[4]<-0.5&&p[4]>=-3.7?1:0)-this.glide)*blend
+  const air=this.air,dash=this.dash,glide=this.glide,slide=this.slide
+  this.body.position.y=0.756+(1-air)*(Math.abs(run)*0.089+bob-this.compress-0.27*slide)+air*0.054
+  this.body.rotation.set(0.9*dash+(1-dash)*(0.68*slide+(1-slide)*0.19*this.motion),run*0.114,(1-air)*-run*0.064+air*0.09*Math.sin(t*6))
   this.head.rotation.set(-this.body.rotation.x*0.7+0.01+0.03*Math.sin(t*1.9),-run*0.086+Math.sin(t*1.09)*0.08,-this.body.rotation.z*0.52)
   for(let j=0;j<2;j++){
    const d=j?1:-1
-   this.arms[j].rotation.set(ground?d*run*0.92-0.04:dash?1.5:d*0.75+0.2,0,d*(glide?1.44:ground?0.25+this.motion*0.1:0.98))
-   this.legs[j].rotation.set(slide?-1.12:ground?-d*run*0.973-(0.045+bob*3):d*0.72+0.1,0,d*(0.09+this.compress*0.46))
-   this.boots[j].material.opacity=dash?1:ground?0.23+this.motion*0.38:0.86
-   this.boots[j].scale.setScalar(dash?1.13:0.53)
+   this.arms[j].rotation.set((1-air)*(d*run*0.92-0.04)+air*(1.5*dash+(1-dash)*(d*0.75+0.2)),0,d*(0.25+0.73*air+0.46*glide))
+    this.legs[j].rotation.set(-1.12*slide+(1-slide)*((1-air)*(-d*run*0.973-0.045-bob*3)+air*(d*0.72+0.1)),0,d*(0.09+this.compress*0.46))
+    this.boots[j].material.opacity=0.14*dash+0.86*air+(1-air)*(0.23+this.motion*0.38)
+    this.boots[j].scale.setScalar(0.53+0.6*dash)
   }
   const att=this.scarf.geometry.getAttribute('position')
   for(let j=0;j<att.count;j++){

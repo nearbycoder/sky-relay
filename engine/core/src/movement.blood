@@ -52,9 +52,12 @@ priv fn advance(mut p: [f64], c: [f64], tiles: [f64], dt: f64) {
     } else { p[15] = 0.0 }
     let dx = c[0]
     let dz = c[1]
-    let moving = length(dx,dz) > 0.05
-    let look_x = if moving { dx } else { c[24] }
-    let look_z = if moving { dz } else { c[25] }
+    let tilt = length(dx,dz)
+    let moving = tilt > 0.05
+    // Stick pressure controls walking speed. A burst uses the heading alone
+    // so a half-tilted stick has exactly the keyboard's dash and blink reach.
+    let look_x = if moving { dx / tilt } else { c[24] }
+    let look_z = if moving { dz / tilt } else { c[25] }
     let spd = c[8] * (if c[4] > 0.5 { c[27] } else { 1.0 })
     let limit_speed = if c[20] > 0.5 { std.num.min(c[20],spd) } else { spd }
     if c[6] > 0.5 && ground && c[33] > 0.0 && p[30] <= 0.0 && moving {
@@ -269,4 +272,20 @@ test "jump, early release, landing and platform carry" {
     for _ in 0..75 { advance(mut p.items.slice_mut(0,40),c,pad,0.008) }
     assert p[6] == 1.0
     assert p[1] == 0.0
+}
+
+test "partial stick pressure preserves a full radial dash" {
+    let p = Vec.filled<f64>(40, 0.0)
+    let c = Vec.filled<f64>(48, 0.0)
+    let tile = Vec.filled<f64>(12, 0.0)
+    c[0] = 0.3
+    c[1] = -0.4
+    c[5] = 1.0
+    c[13] = 1.0
+    c[14] = 21.0
+    c[35] = 0.18
+    advance(mut p.items.slice_mut(0,40), c, tile, 0.008)
+    assert (p[27] - 21.0).abs() < 0.00001
+    assert (p[3] - 12.6).abs() < 0.00001
+    assert (p[5] + 16.8).abs() < 0.00001
 }

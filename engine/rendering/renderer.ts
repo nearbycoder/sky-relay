@@ -77,6 +77,11 @@ export class Viewport{
  private id=-1
  private quality=''
  private reset=true
+ private fallTilt=0
+ private boom=0
+ private ray=new T.Ray()
+ private blocker=new T.Box3()
+ private hit=new T.Vector3()
  private constructor(public canvas:HTMLCanvasElement,public render:Backend,public lib:Library,public options:VisualSettings){
    this.scene.add(this.light,this.light.target,this.ambient)
    this.light.shadow.radius=2.48;this.light.shadow.blurSamples=12
@@ -169,10 +174,32 @@ export class Viewport{
   v.project(this.camera)
   return {x:(v.x+1)*0.5*this.canvas.clientWidth,y:(1-v.y)*0.5*this.canvas.clientHeight,visible:v.z<1&&v.z>-1&&Math.abs(v.x)<1&&Math.abs(v.y)<1}
  }
+ // Prevent a high platform behind the pilot from filling the camera. The
+ // camera retracts immediately, then eases back to its requested distance.
+ private clearance(g:Session,eye:T.Vector3,requested:number){
+   const ray=this.ray
+   ray.origin.copy(this.focus)
+   ray.direction.copy(eye).sub(this.focus).normalize()
+   const tiles=g.core.tiles
+   let available=requested
+   for(let i=0;i<g.stream.count*12;i+=12){
+     if(!tiles[i+11])continue
+     const x=tiles[i],y=tiles[i+1],z=tiles[i+2]
+     if(y<Math.min(eye.y,ray.origin.y)-0.25||y>Math.max(eye.y,ray.origin.y)+8)continue
+     const w=tiles[i+3]+0.22,d=tiles[i+4]+0.22
+     if(Math.abs(x-ray.origin.x)>requested+w||Math.abs(z-ray.origin.z)>requested+d)continue
+     this.blocker.min.set(x-w,y-(tiles[i+8]===5?7.5:1.18),z-d)
+     this.blocker.max.set(x+w,y+0.24,z+d)
+     if(!this.blocker.containsPoint(ray.origin)&&ray.intersectBox(this.blocker,this.hit)){
+       available=Math.min(available,Math.max(4.8,ray.origin.distanceTo(this.hit)-0.19))
+     }
+   }
+   return available
+ }
  private follow(g:Session,dt:number,pos:Vec){
   const p=g.p
   const [x,y,z]=pos
-  const aimY=p[6]?y:clamp(y,this.trackY-2.3,this.trackY+2.3)
+  const aimY=p[6]?y:clamp(y,this.trackY-3.8,this.trackY+3.8)
   const mix=this.reset?1:1-Math.exp(-dt*(p[6]?14:6))
   this.trackY=this.reset?y:this.trackY+(aimY-this.trackY)*mix
   const camera=this.camera
@@ -184,21 +211,25 @@ export class Viewport{
   const close=this.reset?1:1-Math.exp(-dt*22)
   this.focus.lerp(focus,close)
   const r=this.radius+(this.camera.aspect<0.98?1.17:0)+1.3
-  const pitch=this.pitch+(p[4]<-5&&this.options.motion?0.026:0)
+  const targetTilt=this.options.motion?clamp((-p[4]-2)/10,0,1)*0.065:0
+  this.fallTilt+=(targetTilt-this.fallTilt)*(this.reset?1:1-Math.exp(-dt*8.5))
+  const pitch=this.pitch+this.fallTilt
   const eye=this.focus.clone().addScaledVector(fwd,-r*Math.cos(pitch))
   eye.y+=Math.sin(pitch)*r
-  camera.position.copy(eye)
+  const available=this.clearance(g,eye,r)
+  this.boom=this.reset?available:Math.min(available,this.boom+(available-this.boom)*(1-Math.exp(-dt*10)))
+  camera.position.copy(this.focus).lerp(eye,this.boom/r)
   const proposed=this.options.fov+(this.options.motion?Math.min(7,Math.max(0,p[27]-8)*0.46):0)
   camera.fov+=(proposed-camera.fov)*(this.reset?1:1-Math.exp(-dt*7))
   camera.updateProjectionMatrix();camera.lookAt(this.focus)
   this.reset=false
  }
- frame(g:Session,dt:number,paused=false){
+ frame(g:Session,dt:number,paused=false,alpha=1){
    if(this.stageRevision!==g.stageRevision||this.quality!==this.options.quality)this.load(g)
    this.syncWorld(g)
    const p=g.p
    if(!paused)this.t+=dt
-   const t=this.t,pos=g.position
+   const t=this.t,pos=g.renderPosition(alpha)
    if(!this.freeCamera)this.follow(g,dt,pos)
    this.pilot.update(p,t,paused?0:dt,pos)
    this.light.target.position.set(pos[0],pos[1],pos[2]-6)

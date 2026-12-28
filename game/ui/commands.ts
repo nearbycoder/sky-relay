@@ -200,7 +200,7 @@ export class Commands{
   }
   if(a==='mirror'){await store.link(s);p.draw(true);return}
   if(a==='unlink'){store.unlink();p.draw(true);return}
-  if(a==='keySetup'||a==='padSetup'){p.settings.tab=a==='keySetup'?'Keys':'Gamepad';this.show('settings');return}
+  if(a==='keySetup'||a==='padSetup'||a==='touchSetup'){p.settings.tab=a==='keySetup'?'Keys':a==='touchSetup'?'Touch':'Gamepad';this.show('settings');return}
   if(a==='optionTab'){p.settings.tab=k;p.draw();return}
   if(a==='toggle'){
     if(p.settings.update(k,!o[k as keyof typeof o])){p.hud.mount();p.draw(true);saveOptions(o)}

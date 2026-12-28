@@ -1,3 +1,5 @@
+import {markFocus,restoreFocus,legend} from './navigation'
+import {xbox} from './button'
 import {Network} from './network'
 import {preview} from '../economy/preview'
 import {Workshop} from './workshop'
@@ -59,7 +61,7 @@ export class Panels{
  }
  draw(keep=false){
    const scroll=keep?this.element.querySelector('.scroll')?.scrollTop:0
-   const prevFocus=keep?(document.activeElement as HTMLElement)?.dataset.act:null
+   const prevFocus=keep?markFocus(this.element):undefined
    let body=''
    switch(this.page){
     case 'build':case 'edit':body=this.workshop.content();break
@@ -79,10 +81,10 @@ export class Panels{
     case 'score':body=this.library.score();break
     default:body=this.header('Flight manual','book-open','Sky Relay')+this.controls()
    }
-   this.element.innerHTML=`<section class="${this.workshop.active?'survey-plane':'panel'} ${this.page}" role="dialog" aria-modal="true" aria-label="${escapeText(this.page)}">${body}</section>`
+   this.element.innerHTML=`<section class="${this.workshop.active?'survey-plane':'panel'} ${this.page}" role="dialog" aria-modal="true" aria-label="${escapeText(this.page)}">${body}</section>${legend(this.workshop.active,body.includes('class="tabrow"'))}`
    const list=$<HTMLElement>('.scroll',this.element)
    if(scroll&&list) list.scrollTop=scroll
-   if(prevFocus)$$<HTMLButtonElement>('[data-act]',this.element).find(b=>b.dataset.act===prevFocus)?.focus({preventScroll:true})
+   restoreFocus(this.element,prevFocus)
  }
  result(){
   const g=this.g,s=g.state,r=g.route,data=g.result!,first=r.id===0,l=g.line
@@ -112,7 +114,7 @@ export class Panels{
    const attr=why?'':' data-cost="'+price+'" data-resource="'+k.resource+'"'
    const button=btn('buy:'+k.id,cost(price,k.resource,o),'sm',!ready,'plus').replace('<button','<button aria-label="Buy '+k.name+'"'+attr)
    return `<article class="skill ${max?'bought':ready?'buyable':''}"><div class="row"><div class="badge">${icon(k.icon,24)}</div><div><h3>${k.name}</h3><span class="sub">${max?'Equipped':k.max===1?'Ability':'Rank '+lvl+' / '+k.max}</span></div></div>
-    <p>${k.effect}</p><div class="spread"><small class="${!why?'impact':''}">${detail}</small>
+    <p>${k.effect.replace(/\b(Shift|E|Q|F|L|T|G|V)\b/g,code=>control(o,({Shift:'sprint',E:'dash',Q:'dive',F:'grapple',L:'launch',T:'blink',G:'reverse',V:'flight'} as Record<string,Action>)[code]))}</p><div class="spread"><small class="${!why?'impact':''}">${detail}</small>
     ${max?icon('check',21):button}</div></article>`
   }).join('')
   return this.header('Upgrades','chevrons-up','Relay terminal')+`<div class="tabrow">${branches.filter(b=>skills.some(k=>k.branch===b)).map(b=>`<button data-act="branch:${b}" class="${b===this.branch?'active':''}">${b}</button>`).join('')}</div>
@@ -170,11 +172,11 @@ export class Panels{
    const s=this.g.state,o=this.opts
    return `<div class="scroll flight-guide">
      <div class="manual-intro"><span class="label">Pilot guide</span><h2>Follow the light</h2><p>Mica is carrying the first parcel since the flood. The old skyway wakes up wherever you go.</p></div>
-     <div class="line"><h3>Jump the gaps</h3><p>Move with ${control(o,'forward')} ${control(o,'left')} ${control(o,'back')} ${control(o,'right')}. Hold ${control(o,'jump')} for a full jump. Drag to look and scroll to zoom. Press ${control(o,'recenter')} to face the next district or ${control(o,'restart')} to return to your current station.</p></div>
+     <div class="line"><h3>Jump the gaps</h3><p><span class="keys-only">Move with ${control(o,'forward')} ${control(o,'left')} ${control(o,'back')} ${control(o,'right')}. Hold ${control(o,'jump')} for a full jump. Drag to look, right-click to dash and scroll to zoom. Press ${control(o,'recenter')} to center the camera or ${control(o,'restart')} to return to your station.</span><span class="pad-help guide-pad">Use ${xbox('LS')} to move and ${xbox('RS')} to look. Hold ${xbox('A')} for a full jump, click the left stick to center the camera, and press ${xbox('Left')} to retry.</span><span class="touch-only">Slide the left stick to move. Drag across open sky to look or pinch to zoom. Hold the gold arrow for a full jump. Use the circular arrow to retry a run.</span></p></div>
      <div class="line"><h3>Follow the ring</h3><p>Land in the glowing ring to save the flight and bank your diamonds. Keep moving while the payout is on screen. At a fork, follow either line to the next island. The other path will be waiting if you turn back.</p></div>
      <div class="line"><h3>Teach a courier</h3><p>Open ${control(o,'couriers')} to put a bot on any recorded path. A faster run automatically replaces a slower path if the crew can follow it. Open ${control(o,'network')} for transfers, flight commands and performance.</p></div>
      <div class="line"><h3>Look beyond the path</h3><p>Use ${control(o,'upgrades')} for Double jump. Jump again near the apex to reach the left pad at Sunrise Steps. The other side has a clue hidden in the spray. Violet terminals hold permanent upgrades.</p></div>
      <div class="line"><h3>Restore the skyway</h3><p>Two lines beating par with active bots make Resonance. In Assembly Fields, gather Matter to build with ${control(o,'build')}. Check ${control(o,'map')} for tower requirements and fast travel. Ascension lives in the Logbook.</p></div>
-     <div class="row wrap">${btn('keySetup','Keyboard','ghost',false,'keyboard')+btn('padSetup','Gamepad','ghost',false,'gamepad-2')}</div></div>`
+     <div class="row wrap">${btn('keySetup','Keyboard','ghost',false,'keyboard')+btn('padSetup','Xbox controller','ghost',false,'gamepad-2')+btn('touchSetup','Touch','ghost',false,'mouse-pointer-click')}</div></div>`
  }
 }

@@ -3,6 +3,8 @@ import './ui/hud.css'
 import './ui/panels.css'
 import './ui/tools.css'
 import './ui/workshop.css'
+import './ui/input.css'
+import {MenuInput} from './ui/navigation'
 import {loadOptions,saveOptions} from './ui/settings'
 import {Commands} from './ui/commands'
 import {SaveStore} from './saves/storage'
@@ -33,13 +35,17 @@ async function main(){
  const g=new Session(core,loaded.state)
  g.speedCap=settings.cap;g.refresh()
  const hud:Hud=new Hud(g,view,settings),panels=new Panels(g,hud,settings,store)
- const controls=new Controls(view,settings,dispatch,()=>mixer.unlock())
+ const nav=new MenuInput(panels,dispatch)
+ const controls=new Controls(view,settings,dispatch,()=>mixer.unlock(),nav,()=>{hud.lastRev=-1})
  const commands=new Commands(panels,controls,show)
  view.load(g);view.frame(g,0);hud.tick(0,false)
  const loading=$('#loading')
  loading.style.opacity='0';loading.style.pointerEvents='none';setTimeout(()=>loading.remove(),520)
  const focus=()=>canvas.focus({preventScroll:true})
+ let backToMenu=false
  function show(page:string){
+   if(page==='menu'||page==='')backToMenu=false
+   if(panels.page==='menu'&&page)backToMenu=true
    const wasEditing=panels.workshop.active
    controls.clear();controls.capture=panels.settings.capture=undefined
    panels.show(page)
@@ -54,6 +60,14 @@ async function main(){
   const delegate=(act:string)=>void commands.run(act).catch(e=>{if(e?.name!=='AbortError')hud.toast(e.message||'Could not finish that action.',4300)})
   if(commands.busy)return
   if(a==='key'){delegate(action);return}
+  if(a==='padBack'){
+    if(panels.page==='confirm')delegate('cancel')
+    else if(panels.page==='edit')show('network')
+    else if(panels.page==='challenge')show('modes')
+    else if(backToMenu&&panels.page!=='menu')show('menu')
+    else show(g.result?'result':'')
+    return
+  }
   if(panels.page==='confirm'&&!['confirm','cancel','enter','padNext','padPrev'].includes(a)){
     if(a==='menu'||a==='close')delegate('cancel')
     return
@@ -71,11 +85,6 @@ async function main(){
     if(btn?.matches('#screen button'))btn.click()
     else if(g.result)restart()
     else if(panels.open)show('')
-    return
-  }
-  if(a==='padNext'||a==='padPrev'){
-    const all=$$<HTMLButtonElement>('#screen button:not(:disabled),#screen a')
-    all[(all.indexOf(document.activeElement as HTMLButtonElement)+(a==='padNext'?1:-1)+all.length)%all.length]?.focus()
     return
   }
   if(a==='recenter'){view.resetCamera();return}
@@ -145,14 +154,25 @@ async function main(){
    }
  })
  window.addEventListener('pagehide',persist)
- const challenge=parseChallenge(new URL(location.href).searchParams.get('challenge')||'')
+ const query=new URL(location.href).searchParams
+ const challenge=parseChallenge(query.get('challenge')||'')
  if(challenge){await panels.library.load();panels.library.config=challenge;show('challenge')}
+ else if(query.get('mode')==='daily'){
+   await panels.library.load()
+   const day=new Date().toISOString().slice(0,10)
+   const index=panels.library.saves.findIndex(s=>s?.mode==='Daily Network'&&s.day===day&&!s.done)
+   if(index>=0)await commands.run('slot:'+(index+1))
+   else if(panels.library.saves.includes(undefined))await commands.start('Daily Network')
+   else{show('modes');hud.toast('All slots are in use. Choose a slot to start the daily dispatch.',5500)}
+   history.replaceState(null,'',location.pathname)
+ }
  else if(loaded.offline&&loaded.offline.elapsed>=60){panels.library.offline=loaded.offline;show('offline')}
  else if(store.warning)hud.toast(store.warning,6500)
  if(!store.protected)persist()
  const flash=$('#flash')
- let clock=performance.now(),acc=0,menuClock=0
+ let clock=performance.now(),acc=0,menuClock=0,lastThreshold=0
  function render(now:number){
+   if(import.meta.env.DEV&&query.has('capture'))return
    const dt=Math.min(0.12,Math.max(0,(now-clock)/1000))
    clock=now
    if(document.hidden){requestAnimationFrame(render);return}
@@ -172,15 +192,21 @@ async function main(){
      menuClock+=dt
      if(menuClock>=0.1){
        g.accrue(menuClock);menuClock=0
-       if(g.ticks%120===0&&Object.values(g.state.lines).some(l=>l.threshold>0))g.refresh()
+       if(now-lastThreshold>1000){lastThreshold=now
+        if(Object.values(g.state.lines).some(l=>l.threshold>0))g.refresh()
+       }
        panels.wallet()
      }
    }
    for(const e of g.events){
-    mixer.sound(e.type)
+    mixer.sound(e.type);controls.feedback(e.type)
     if(e.text)hud.toast(e.text)
     if(e.position)view.fx.burst(e.position,e.type,view.t)
-    if(e.type==='fall'||e.type==='travel')view.resetCamera()
+    if(e.type==='respawn'||e.type==='travel')view.resetCamera()
+    if(e.type==='fall'&&settings.motion){
+      flash.classList.remove('fire')
+      flash.animate([{opacity:0},{opacity:0.96,backgroundColor:'#102747',offset:0.54},{opacity:0.94,backgroundColor:'#102747',offset:0.67},{opacity:0}],{duration:548})
+    }
     if(e.type==='pickup')hud.burst(log(g.route.pay*0.12))
     if(['boost','best','finish','ascend'].includes(e.type)&&settings.motion){
      flash.classList.remove('fire');void flash.offsetWidth;flash.classList.add('fire')
@@ -196,7 +222,7 @@ async function main(){
    mixer.update(dt,population(g.state),g.route.sector,panels.open)
    if(panels.workshop.active)panels.workshop.plan.tick(dt)
    else if(!panels.open||g.result||view.freeCamera){
-    view.frame(g,dt,panels.open&&!g.result);hud.tick(dt,controls.gamepad)
+    view.frame(g,dt,panels.open&&!g.result,panels.open?1:Math.max(0,Math.min(1,acc/STEP)));hud.tick(dt,controls.gamepad)
    }
    requestAnimationFrame(render)
  }

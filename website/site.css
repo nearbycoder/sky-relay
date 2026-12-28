@@ -363,3 +363,6 @@ dialog .toolbar .circle,#dismiss{width:35px;height:35px;background:#09264bd9}
  dialog.video,dialog.gallery{width:min(92vw,130svh)}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.experiment,.diagram{min-width:0}
+@media(max-width:870px),(max-aspect-ratio:1/1){.example{grid-template-columns:minmax(0,1fr)}.diagram{aspect-ratio:auto;height:clamp(245px,69vw,455px);min-height:0}}
+@media(max-width:355px){.nav-container .brand{gap:3px;font-size:14px}.nav-container .brand img{width:22px}.cta.small{padding-inline:10px;font-size:13px}.nav-ctas{gap:7px}.nav-ctas .circle,#sound{width:32px;height:32px}}
