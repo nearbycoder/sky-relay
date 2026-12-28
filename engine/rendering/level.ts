@@ -1,3 +1,6 @@
+import {Equipment} from './equipment'
+import type {Span} from '../../worlds/stream'
+import {pickupPosition,type Route} from '../../worlds/routes'
 import {translucent} from './light'
 import * as T from 'three'
 import type {Session} from '../../game/session'
@@ -7,6 +10,10 @@ import {sectors} from '../../worlds/climate'
 import {population} from '../../game/state'
 
 export class Course{
+ activeSwitch:T.MeshBasicMaterial
+ phases:{index:number;indicator:T.Mesh}[]=[]
+ cache?:T.Mesh
+ equipment:Equipment
  decks:T.Group[]=[]
  coins:T.Group[]=[]
  spinners:T.Mesh[]=[]
@@ -18,9 +25,12 @@ export class Course{
  moving:T.Mesh[]=[]
  radiants:T.Sprite[]=[]
  emitters:T.PointLight[]=[]
- constructor(parent:T.Group,lib:Library,g:Session){
-  const r=g.route
+ constructor(parent:T.Group,lib:Library,g:Session,r:Route=g.route){
   const cl=sectors[r.sector]
+  this.equipment=new Equipment(parent,lib,g,r)
+  this.activeSwitch=new T.MeshBasicMaterial({color:0xff8406})
+  const hazard=new T.MeshBasicMaterial({color:0xff5722})
+  const rail=new T.MeshBasicMaterial({color:0x65fff6})
   const shine=radial('#ffbe18',0.18),blue=radial('#29feff',0.16)
   const map=deckMap(),darkMap=deckMap(true)
   const topMat=lib.surface.metal(map)
@@ -34,7 +44,7 @@ export class Course{
     for(let i=-1;i<10;i++){c.beginPath();c.moveTo(i*64,0);c.lineTo(i*64+32,0);c.lineTo(i*64+88,96);c.lineTo(i*64+56,96);c.fill()}
   })})
   const line=new T.MeshBasicMaterial({color:0xfc981f})
-  for(const b of r.blocks){
+  for(const [index,b] of r.blocks.entries()){
     const group=new T.Group()
     group.position.fromArray(b.at);parent.add(group);this.decks.push(group)
     const [w,d]=b.size,floor=b.kind==='start'||b.kind==='finish'
@@ -56,9 +66,41 @@ export class Course{
         base.scale.set(w*0.336,h*0.039,0.028)
       }
     }
-    if(b.kind!=='finish'&&b.kind!=='secret'){
+    const next=r.blocks[index+1]?.at??b.at
+    const yaw=Math.atan2(-(b.force?.[0]??next[0]-b.at[0]),-(b.force?.[1]??next[2]-b.at[2]))
+    if(b.tag==='o'){
+      for(const side of [-1,0,1]){
+       const hoop=lib.model(group,'gate',[0,2.73,side*d/2],[8.72,8.72,8.72])
+       hoop.rotation.y=yaw
+       const neon=shape(group,new T.TorusGeometry(3.55,0.053,6,48),rail,0,2.73,side*d/2)
+       neon.rotation.y=yaw
+      }
+    }
+    if(b.kind==='plate'){
+      shape(group,disc,this.activeSwitch,0,0.075,0).scale.set(3.5,0.128,3.5)
+      shape(group,disc,trim,0,0.15,0).scale.set(2.5,0.13,2.5)
+      shape(group,disc,this.activeSwitch,0,0.24,0).scale.set(1.98,0.17,1.98)
+    }
+    if(b.kind==='phase'){
+      const indicator=shape(parent,new T.TorusGeometry(1.02,0.04,5,30),new T.MeshBasicMaterial({color:0x49f7ff}),b.at[0],b.at[1]+0.08,b.at[2])
+      indicator.rotation.x=Math.PI/2;indicator.scale.set(w*0.44,d*0.44,1)
+      this.phases.push({index,indicator})
+    }
+    if(b.kind==='rail'||b.kind==='lift'||b.tag==='made'||b.kind==='belt'){
+     for(const side of [-1,1]){
+       const edge=shape(group,rect,b.kind==='lift'?hazard:rail,side*w*0.454,0.042,0)
+       edge.scale.set(b.kind==='rail'?0.132:0.087,0.082,d*0.91)
+     }
+     if(b.kind==='rail')shape(group,rect,rail,0,0.045,0).scale.set(0.15,0.084,d*1.04)
+    }
+    if(b.kind==='wall'){
+      for(const side of [-1,1]){
+       for(let k=0;k<4;k++)shape(group,rect,k===1?rail:hazard,side*w*0.483,-1.1-k*1.47,0).scale.set(0.106,0.123,d*0.94)
+      }
+    }
+    if(!['finish','secret','wall','plate'].includes(b.kind)){
       const hint=shape(group,unitPanel,pad?cueFast:cue,0,0.055,-d*(b.kind==='start'?0.34:pad?0:0.242))
-      hint.rotation.x=-Math.PI/2;hint.scale.setScalar(pad?1.77:floor?1.76:0.94)
+      hint.rotation.order='YXZ';hint.rotation.y=index===0&&r.id===0?0:yaw;hint.rotation.x=-Math.PI/2;hint.scale.setScalar(pad?1.77:floor?1.76:0.94)
       if(b.kind==='belt')this.moving.push(hint)
     }
     if(!floor){
@@ -71,13 +113,13 @@ export class Course{
       this.spinners.push(bar)
     }
     if(pad){
-      const rule=b.kind==='boost'
+      const rule=b.kind==='boost'||b.kind==='field'
       for(let j=0;j<2;j++){
-       const ring=shape(group,new T.TorusGeometry(w*(0.29+0.063*j),0.032,5,48),new T.MeshBasicMaterial({color:rule?0x38fff1:0xffc33d}),0,0.252+j*0.31,0)
+       const ring=shape(group,new T.TorusGeometry(w*(0.29+0.063*j),0.032,5,48),new T.MeshBasicMaterial({color:b.kind==='field'?0x179cff:rule?0x38fff1:0xffc33d}),0,0.252+j*0.31,0)
        ring.rotation.x=Math.PI/2
       }
       this.pads.push(group)
-      if(!rule)lib.model(group,'crystal',[0,1,0],[1.2,1.2,1.2])
+      if(!rule)this.cache=lib.model(group,'crystal',[0,1,0],[1.2,1.2,1.2])
     }
   }
   this.pilotStart=this.decks[0]
@@ -115,6 +157,14 @@ export class Course{
    const coin=new T.Group()
    coin.position.fromArray(pickup);parent.add(coin)
    this.coins.push(coin)
+   const cargo=r.condition==='cargo'&&this.coins.length===2
+   if(cargo){
+     shape(coin,rect,amber).scale.setScalar(0.95)
+     for(const side of [-1,1])shape(coin,rect,trim,0.28*side,0,0).scale.set(0.097,1.01,1.009)
+     shape(coin,rect,glow,0,0,0.49).scale.set(0.26,0.24,0.086)
+     billboard(coin,blue,0,0,0,2.61,2.61,0.51,true)
+     continue
+   }
    const crystal=lib.model(coin,'crystal',[0,0,0],[0.812,0.819,0.812])
    ;(crystal as T.Mesh).material=translucent('crystal')
    const aura=shape(coin,new T.TorusGeometry(0.553,0.026,5,36),glowMat)
@@ -122,18 +172,46 @@ export class Course{
    billboard(coin,shine,0,0,0,2.68,2.68,0.68,true)
   }
  }
- tick(t:number,g:Session){
-   const tiles=g.core.tiles
+ tick(t:number,g:Session,camera:T.Camera,follow:boolean,span:Span){
+   const tiles=span.tiles,r=span.r,active=g.route.id===r.id
+   const [ox,oy,oz]=span.offset
+   this.equipment.tick(t,g)
+   if(this.cache)this.cache.visible=!g.state.secrets.includes(r.id)
+   this.activeSwitch.color.setHex(active&&g.switched?0x37ffd1:0xff8200)
+   for(const {index,indicator} of this.phases){
+    const wave=Math.cos(g.time*2.1+index)
+    const warn=wave<-0.23&&!g.switched
+    ;(indicator.material as T.MeshBasicMaterial).color.setHex(warn?0xff4566:0x50fffc)
+    indicator.visible=!warn||Math.sin(g.time*19)>-0.2
+   }
+   const target=vec(...g.position);target.y+=1.22
+   const ray=new T.Ray(camera.position,target.clone().sub(camera.position).normalize())
+   const depth=target.distanceTo(camera.position)
+   const hit=new T.Vector3(),box=new T.Box3()
    this.decks.forEach((group,i)=>{
-     group.position.fromArray(tiles,i*12);group.visible=tiles[i*12+11]>0
+     group.position.set(tiles[i*12]-ox,tiles[i*12+1]-oy,tiles[i*12+2]-oz)
+     group.visible=tiles[i*12+11]>0
+     if(i===0&&(!span.primary||span.row>0)||i===r.finish&&(!span.primary||span.row<0))group.visible=false
+     // Cut away an overhead deck or solid wall if it sits across the camera.
+     if(follow&&group.visible&&i+span.first!==g.p[6]-1){
+       const b=r.blocks[i],[w,d]=b.size,pos=group.position.clone().add(vec(ox,oy,oz))
+       const h=b.kind==='wall'?7.6:1.29
+       box.min.set(pos.x-w*0.51,pos.y-h,pos.z-d*0.51)
+       box.max.set(pos.x+w*0.51,pos.y+0.18,pos.z+d*0.51)
+       if(ray.intersectBox(box,hit)&&hit.distanceTo(camera.position)<depth-0.46)group.visible=false
+     }
    })
    this.coins.forEach((coin,i)=>{
-     coin.visible=!g.collected.has(i)
-     coin.position.y=g.route.pickups[i][1]+0.22+Math.sin(i+t*3)*0.146
+     coin.visible=!active||!g.collected.has(i)
+     const pt=pickupPosition(r,tiles,i)
+     coin.position.fromArray(pt)
+     if(pt!==r.pickups[i])coin.position.sub(vec(ox,oy,oz))
+     coin.position.y+=0.22+Math.sin(i+t*3)*0.146
+     if(r.condition==='cargo'&&i===1){coin.rotation.y=t*0.89;return}
      coin.children[0].rotation.y=t*2.19+i
      coin.children[1].rotation.y=Math.sin(t*1.55+i)*0.81
    })
-   this.ring.rotation.z=t*(g.line?0.381:0.063)
+   this.ring.rotation.z=t*(g.state.lines[r.id]?0.381:0.063)
    this.beam.scale.x=this.beam.scale.z=1+Math.sin(t*3.3)*0.15
    for(const [i,m] of this.spinners.entries())m.rotation.y=g.time*1.68
    for(const [i,m] of this.moving.entries())m.position.z=0.56-((t*2+i)%1.43)

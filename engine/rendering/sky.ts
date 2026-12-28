@@ -42,17 +42,18 @@ export class Sky {
   g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   let dome=shape(this.root,g,new T.MeshBasicMaterial({vertexColors:true,side:T.BackSide,depthWrite:false,fog:false}))
   dome.renderOrder=-10
+  const night=top.g<0.027&&top.r<0.025
   const clouds=[cloud(444),cloud(87),cloud(385)]
   for(let i=0;i<40;i++){
    const a=i*2.39996,r=109+rng()*57,y=i<22?(0.128+rng()*0.411)*r:-(0.125+rng()*0.108)*r
    const w=52+rng()*66
-   const m=billboard(this.root,clouds[i%3],Math.sin(a)*r,y,-Math.cos(a)*r,w,w*(i<22?0.31:0.42),0.65)
-   m.material.fog=false;m.material.color.set(cl.floor).lerp(new T.Color(0xffffff),0.26)
+   const m=billboard(this.root,clouds[i%3],Math.sin(a)*r,y,-Math.cos(a)*r,w,w*(i<22?0.31:0.42),night?0.17:0.65)
+   m.material.fog=false;m.material.color.set(night?cl.fog:cl.floor).lerp(new T.Color(0xffffff),night?0.04:0.26)
    m.renderOrder=-7
   }
-  const light=billboard(this.root,radial('#fff8c8',0.085),-68,61,-101,141,141,0.74,true)
+  const light=billboard(this.root,radial(night?'#b8c8ff':'#fff8c8',0.085),-68,61,-101,141,141,0.74,true)
   light.renderOrder=-6
-  const sun=shape(this.root,new T.SphereGeometry(7.1,24,24),new T.MeshBasicMaterial({color:0xfffce9,fog:false,depthWrite:false}),-68,61,-101)
+  const sun=shape(this.root,new T.SphereGeometry(7.1,24,24),new T.MeshBasicMaterial({color:night?0x9cbbff:0xfffce9,fog:false,depthWrite:false}),-68,61,-101)
   sun.renderOrder=-5
  }
  tick(camera:T.Camera){this.root.position.copy(camera.position)}

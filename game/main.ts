@@ -71,6 +71,10 @@ async function main(){
     if(a==='couriers'){panels.type=0;panels.buyCount=1}
     show(a);return
   }
+  if(a==='fastbuy'&&g.receipt){if(g.purchase('double'))hud.toast('Double jump equipped',1300);return}
+  if(a==='fastdeploy'&&g.receipt){if(g.deploy(g.receipt.id))hud.toast('Runner online',1300);return}
+  if(a==='rerun'&&g.receipt){g.travel(g.receipt.id);view.resetCamera();hud.mount();return}
+  if(a==='assign'){show('couriers');panels.selected=+k;panels.draw();return}
   if(!panels.open)return
   if(a==='branch')panels.branch=k as typeof panels.branch
   else if(a==='buy'){
@@ -78,7 +82,6 @@ async function main(){
     else hud.toast('More resources needed.')
   }else if(a==='type')panels.type=+k
   else if(a==='count')panels.buyCount=+k
-  else if(a==='assign'){show('couriers');panels.selected=+k}
   else if(a==='deploy'){
     const result=panels.page==='result'
     const n=result?1:panels.buyCount
@@ -110,7 +113,7 @@ async function main(){
      while(acc+1e-9>=STEP){
        g.tick(controls.read(STEP))
        acc-=STEP
-       if(g.result){show('result');acc=0;break}
+       if(g.result&&!g.continueJourney()){show('result');acc=0;break}
      }
    }else{
      menuClock+=dt

@@ -1,0 +1,145 @@
+namespace relay
+
+// Each hand-authored itinerary is compiled into centres, safe landing dimensions
+// and optional lift amplitude. Four extra route shapes fold back around a shaft.
+priv fn curve(a:f64,shape:u32,step:f64,dir:f64,phase:f64) -> f64 {
+    if shape == 0u32 { return dir*0.23*std.f64.sin(step*0.94+phase) }
+    if shape == 1u32 { return dir*0.62*std.f64.sin(a*6.28) }
+    if shape == 2u32 { return dir*0.68*std.f64.sin(step*1.85) }
+    if shape == 3u32 { return dir*(a-0.21)*3.12 }
+    if shape == 4u32 { return dir*0.78*std.f64.sin(10.12*a+0.2) }
+    if shape == 5u32 { return dir*std.num.min(a*7.0,1.0)*0.87 }
+    if shape == 6u32 { return dir*4.74*a }
+    if shape == 7u32 { return dir*std.f64.sin(step*0.72+phase)*0.39 }
+    if shape == 8u32 { return dir*std.f64.sin(3.14*a)*1.21 }
+    dir*std.f64.sin(step*2.09)*0.87
+}
+priv fn sketch(codes:[u8],mut out:[f64],sector:u32,shape:u32,seed:u32) {
+    if codes.len()<2 || out.len()<codes.len()*6 { return }
+    let x=0.0f64
+    let y=0.0f64
+    let z=0.0f64
+    let dir=if seed%2u32==0u32 { 1.0f64 } else { -1.0f64 }
+    let phase=(seed%47u32).to_f64()*0.32
+    let tier=sector.to_f64()
+    for j in 0..codes.len(){
+        let code=codes[j]
+        let a=j.to_f64()/codes.len().to_f64()
+        let angle=curve(a,shape,j.to_f64(),dir,phase)
+        let wide=code=='_' || code=='@'
+        let lift=code=='^' || code=='+' || code=='w'
+        let noise=std.f64.sin(14.71*j.to_f64()+phase)
+        let step=if j==0 { 8.46f64 } else if wide { 9.5+tier*0.84 }
+            else if code=='f' { 8.8f64 } else if code=='r' { 6.65f64 }
+            else if code=='$' { 7.22f64+tier*0.24 }
+            else { 6.11f64+0.36*noise+0.35*tier }
+        let rise=if lift { 1.63+tier*0.175 } else if code=='d' { -2.17f64 }
+            else if code=='$' { 0.0f64 } else { 0.35+0.53*std.f64.sin(a*8.12+phase) }
+        x+=std.f64.sin(angle)*step
+        y=std.num.max(-0.66,y+rise)
+        z-=std.f64.cos(angle)*step
+        let width=if code=='i' { 2.76f64 } else if code=='r' { 1.76f64 } else if code=='$' { 9.0f64 }
+            else { 5.48f64-0.142*tier+noise*0.36 }
+        let depth=if code=='r' { 6.68f64 } else if code=='$' { 7.88f64 } else if code=='i' { 3.65f64 } else { 5.18f64-0.11*tier }
+        let i=j*6
+        out[i]=x;out[i+1]=y;out[i+2]=z
+        out[i+3]=width;out[i+4]=depth;out[i+5]=angle
+    }
+}
+
+@export("relay_layout")
+pub fn layout(codes:[u8],mut out:[f64],sector:u32,shape:u32,seed:u32) {
+    sketch(codes,mut out,sector,shape,seed)
+}
+
+test "terrain recipe starts forward and ends in a wide landing" {
+    let a:Vec<u8>=std.bytes.of_str("..^$")
+    let buf=Vec.filled<f64>(24,0.0)
+    sketch(a,mut buf.items.slice_mut(0,24),1u32,1u32,5u32)
+    assert buf[2] < -8.0
+    assert buf[21] >= 8.0
+}
+
+// Fit two itineraries to a common pair of stations. Circling lanes use a
+// different depth profile. Invert an arc length table so wide-air stations
+// preserve their relative spacing, including around the bend.
+priv fn lateral(u:f64,lane:f64,shape:u32) -> f64 {
+    let a=u*3.141592653589793
+    let turn=std.f64.sin(a)
+    if lane==0.0 {
+        return 0.286*std.f64.sin(a*2.0) + 0.115*std.f64.sin(a*4.0+turn)
+    }
+    if shape==6u32 { return lane*turn }
+    let wave=if shape==2u32 || shape==9u32 { 0.18f64 } else { 0.092f64 }
+    lane*turn*(1.0+wave*std.f64.sin(a*(3.0+shape.to_f64()%3.0)))
+}
+priv fn along(u:f64,shape:u32) -> f64 {
+    if shape==6u32 { return u-0.112*std.f64.sin(u*6.283185307179586) }
+    u
+}
+priv fn arc(width:f64,depth:f64,lane:f64,shape:u32) -> f64 {
+    let d=0.0f64
+    let px=0.0f64
+    let pz=0.0f64
+    for j in 1..97 {
+        let t=j.to_f64()/96.0
+        let x=width*lateral(t,lane,shape)
+        let z=depth*along(t,shape)
+        let dx=x-px
+        let dz=z-pz
+        d+=std.f64.sqrt(dx*dx+dz*dz)
+        px=x;pz=z
+    }
+    d
+}
+@export("relay_connect")
+pub fn connect(mut data:[f64],depth:f64,rise:f64,lane:f64,shape:u32,base:f64) {
+    let count=data.len()/6
+    if count<2 || depth<=0.0 { return }
+    let px=0.0f64
+    let pz=0.0f64
+    let distance=0.0f64
+    for j in 0..count {
+        let i=j*6
+        let dx=data[i]-px
+        let dz=data[i+2]-pz
+        distance+=std.f64.sqrt(dx*dx+dz*dz)
+        px=data[i];pz=data[i+2]
+        data[i+5]=distance
+    }
+    let min_w=0.0f64
+    let max_w=distance
+    for _ in 0..16 {
+        let w=(min_w+max_w)*0.5
+        if arc(w,depth,lane,shape)>distance { max_w=w } else { min_w=w }
+    }
+    let goal=arc(max_w,depth,lane,shape)
+    let original=data[count*6-5]
+    px=0.0;pz=0.0
+    let d=0.0f64
+    let next=0u64
+    let old_x=0.0f64
+    let old_z=0.0f64
+    for j in 1..97 {
+        let t=j.to_f64()/96.0
+        let x=max_w*lateral(t,lane,shape)
+        let z=depth*along(t,shape)
+        let dx=x-px
+        let dz=z-pz
+        let len=std.f64.sqrt(dx*dx+dz*dz)
+        if next<count && (data[next*6+5]*goal/distance<=d+len+0.000001 || j==96) {
+            let i=next*6
+            let f=data[i+5]/distance
+            let u=std.num.clamp((f*goal-d)/len,0.0,1.0)
+            let xx=if next+1==count { 0.0f64 } else { px+u*dx }
+            let zz=if next+1==count { -depth } else { -(pz+u*dz) }
+            data[i]=xx
+            data[i+1]=std.num.max(-base-0.8,data[i+1]+(rise-original)*f)
+            data[i+2]=zz
+            data[i+5]=std.f64.atan2(xx-old_x,old_z-zz)
+            old_x=xx;old_z=zz
+            next+=1
+        }
+        d+=len;px=x;pz=z
+    }
+}

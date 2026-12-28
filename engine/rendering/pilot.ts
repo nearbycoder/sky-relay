@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {Library,radial,billboard,unitPanel,shape,vec,TAU,rect} from './art'
 import {clamp,type View,type Vec} from '../core'
+import type {Span} from '../../worlds/stream'
 import type {Session} from '../../game/session'
 import {couriers,performanceFor,allowed} from '../../game/automation/network'
 
@@ -70,19 +71,21 @@ export class Pilot{
 }
 export class Fleet{
  root=new T.Group();version=-1
- groups:{type:number;near:T.InstancedMesh;far:T.InstancedMesh;count:number;period:number;recall:number;pace:number;wait:number}[]=[]
+ groups:{type:number;near:T.InstancedMesh;far:T.InstancedMesh;count:number;period:number;recall:number;pace:number;wait:number;plan:{path:number[];seconds:number}}[]=[]
  route:T.Line|null=null;phases=0
  private matrix=new T.Object3D()
- constructor(parent:T.Group,private lib:Library){parent.add(this.root)}
+ isolated=-1
+ private lastFar=-1
+ constructor(parent:T.Group,private lib:Library,private id:number){parent.add(this.root)}
  rebuild(g:Session){
   if(this.version===g.networkRevision)return
   this.version=g.networkRevision;this.groups.forEach(o=>{o.near.dispose();o.far.dispose()});this.root.clear();this.groups=[]
   if(this.route){this.route.geometry.dispose();(this.route.material as T.Material).dispose();this.route=null}
-  const l=g.line
+  const l=g.state.lines[this.id]
   if(!l)return
   l.fleet.forEach((n,i)=>{
     if(!n||!l.active||!allowed(g.state,l,i))return
-    const {cycle,recall,pace,wait}=performanceFor(g.core,g.state,g.route.id,l,i)
+    const {cycle,recall,pace,wait,plan}=performanceFor(g.core,g.state,this.id,l,i)
     const u=couriers[i]
     const count=Math.min(n,240)
     const near=new T.InstancedMesh(this.lib.geometry(u.id),this.lib.skin,Math.min(count,12))
@@ -90,29 +93,33 @@ export class Fleet{
     near.frustumCulled=far.frustumCulled=false
     near.castShadow=true
     this.root.add(near,far)
-    this.groups.push({type:i,near,far,count,period:cycle,recall,pace,wait})
+    this.groups.push({type:i,near,far,count,period:cycle,recall,pace,wait,plan})
   })
   const vertices=[]
   for(let i=0;i<l.best.path.length;i+=5)vertices.push(vec(l.best.path[i+1],l.best.path[i+2]+0.68,l.best.path[i+3]))
-  this.route=new T.Line(new T.BufferGeometry().setFromPoints(vertices),new T.LineDashedMaterial({color:0x25fff6,transparent:true,opacity:0.8,dashSize:0.75,gapSize:0.32}))
+  this.route=new T.Line(new T.BufferGeometry().setFromPoints(vertices),new T.LineDashedMaterial({color:[0x26fff0,0xffba3d,0x9b98ff,0xff7ed5][this.id%4],transparent:true,opacity:0.8,dashSize:0.75,gapSize:0.32}))
   this.route.computeLineDistances();this.root.add(this.route)
  }
- tick(g:Session,t:number,cam:T.Camera,show:boolean){
+ tick(g:Session,t:number,cam:T.Camera,show:boolean,span:Span){
   this.rebuild(g)
   if(this.route)this.route.visible=show
-  const l=g.line
+  const l=g.state.lines[this.id]
   if(!l)return
+  if(span.row!==0&&t-this.lastFar<0.083)return
+  this.lastFar=t
   const obj=this.matrix
   for(const group of this.groups){
     const {type,near,far,count,period,pace,recall}=group
+    near.visible=far.visible=this.isolated<0||this.isolated===type
+    if(!near.visible)continue
     let a=0,b=0
     for(let j=0;j<count;j++){
       const phase=(t+type*0.6+j/count*period)%period
       const u=phase*pace
-      const moving=Math.min(l.best.seconds,u)
-      const pt=g.core.sample(l.best.path,moving)
+      const moving=Math.min(group.plan.seconds,u)
+      const pt=g.core.sample(group.plan.path,moving)
       const angle=j*2.39996+type*0.6
-      const lateral=0.95+0.18*(j%4)
+      const lateral=Math.min(4.27,0.95+0.18*(j%4)+0.017*Math.max(0,count-10)*(j%7)/7)
       const x=pt[0]+Math.cos(angle)*lateral
       const y=pt[1]+1.07+0.16*Math.sin(4.2*t+j)+(count>5?(j%5)*0.37:0)
       const z=pt[2]+Math.sin(angle)*lateral
@@ -126,7 +133,7 @@ export class Fleet{
       }
       obj.rotation.set(0.11+0.074*Math.cos(t*5+j),phase>period-recall?0:yaw,0.126*Math.sin(j+3.3*t))
       obj.scale.setScalar(size);obj.updateMatrix()
-      if(a<near.instanceMatrix.count&&obj.position.distanceToSquared(cam.position)<340)near.setMatrixAt(a++,obj.matrix)
+      if(span.row===0&&a<near.instanceMatrix.count&&obj.position.distanceToSquared(cam.position)<340)near.setMatrixAt(a++,obj.matrix)
       else far.setMatrixAt(b++,obj.matrix)
     }
     near.count=a;far.count=b;near.instanceMatrix.needsUpdate=true;far.instanceMatrix.needsUpdate=true

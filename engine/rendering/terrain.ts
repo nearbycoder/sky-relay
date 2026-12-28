@@ -3,6 +3,7 @@ import {riverbed,translucent} from './light'
 import * as T from 'three'
 import {type Vec,random,clamp} from '../core'
 import {Batch,Library,TAU,vec,pebble,shape,rect,shaft,disc,solid,unitPanel,radial,billboard,canvasMap} from './art'
+import {base} from '../../worlds/topology'
 import {type Climate} from '../../worlds/climate'
 import type { Route } from '../../worlds/routes'
 
@@ -42,7 +43,10 @@ export class Landscape{
   const rng=random(1187+seed)
   const batch=new Batch(lib),terrain=new Terrain()
   const rock=new T.Color(cl.rock),shade=new T.Color(cl.shade),lime=new T.Color(cl.turf),leaf=new T.Color(cl.leaf)
-  const middle=r.blocks[r.finish].at[2]*0.5
+  const coords=r.blocks.map(b=>b.at)
+  const north=Math.min(...coords.map(p=>p[2])),south=Math.max(...coords.map(p=>p[2]))
+  const middle=(north+south)/2
+  const avoid=(x:number,z:number,d:number)=>coords.some(p=>Math.hypot(x-p[0],z-p[2])<d+9.2)
   const far=r.blocks[r.finish].at[2]
   const water=canvasMap(128,256,c=>{
     c.fillStyle='#69cee9';c.fillRect(0,0,128,256)
@@ -107,13 +111,18 @@ export class Landscape{
       const a=rng()*TAU,d=(0.45+rng()*0.37)*radius
       const h=near?1.6+rng()*3.6:2+rng()*4.73
       const tx=x+Math.cos(a)*d,tz=z+Math.sin(a)*d*(near?0.747:1)
-      if(near&&Math.abs(tx)<5.45)continue
-      batch.put(near?'pine':'pine_far',tx,y,tz,h,h,h,0xffffff,a,0,0,true,near)
+      if(near&&Math.abs(tx-x)<5.45)continue
+      if(r.sector===4||r.sector===7){
+       batch.put('crystal',tx,y+h*0.34,tz,h*0.38,h*0.61,h*0.38,cl.signal,a,0.19,0,true,near)
+      }else if([1,3,5,6].includes(r.sector)){
+       batch.put(shaft,tx,y+h*0.38,tz,h*0.28,h*0.76,h*0.28,cl.shade,a)
+       batch.put(disc,tx,y+h*0.695,tz,h*0.3,h*0.093,h*0.3,cl.signal,0,0,0,false)
+      }else batch.put(near?'pine':'pine_far',tx,y,tz,h,h,h,0xffffff,a,0,0,true,near)
     }
     if(near)for(let i=0;i<420*detail;i++){
        const a=rng()*TAU,d=(0.43+rng()*0.43)*radius
        const fx=x+d*Math.cos(a),fz=z+d*Math.sin(a)*(near?0.747:1)
-       if(Math.abs(fx)>5.33)blossom(fx,y-0.022,fz,a)
+       if(Math.abs(fx-x)>5.33)blossom(fx,y-0.022,fz,a)
     }
   }
   // Start and destination islands frame the traversable airspace.
@@ -140,21 +149,30 @@ export class Landscape{
    batch.put(shaft,x+size*0.192,y+1.208*h,z,0.24,h*0.47,0.24,0xf5f9ea,0,0,0,true,false)
    batch.put(pebble,x+size*0.192,y+1.445*h,z,0.24,0.22,0.24,0xff6931,0,0,0,false,false)
   }
+  if(r.id===0){
   island(-21.8,-1.6,-18.1,8.6,29,false,7)
   island(22.5,-1.9,-25,10.7,24,false,6)
   turbine(-21.3,-1.64,-15.75,12,13.6)
   factory(-24.3,-1.7,-19.1,6.5,7.5)
   factory(23.5,-2.3,-27.4,9,10.7)
-  factory(18.6,-2.3,-24.5,5.1,6.74)
+  factory(27.6,-2.3,-28.5,5.1,6.74)
   turbine(23.3,-2.1,-19.4,9.5,9.3)
   falls(-13.05,-1.73,-15.65,2.36,1.05)
   falls(17.73,-2.01,-15.23,3.25,-0.44)
+  // The upper spillway partially veils the first secret workshop.
+  batch.put(pebble,16.82,7.12,-18.75,3.58,1.19,1.75,rock,0.15)
+  batch.put(pebble,19.4,2.53,-18.5,1.14,5.56,1.57,shade)
+  batch.put(pebble,14.44,6.87,-18.7,1.17,0.88,1.46,lime)
+  falls(16.48,7.41,-17.4,4.84,0.13)
+  }
+  if(r.id===0){
   island(10.6,-6.4,far-26.3,13.4,32,false,13)
-  batch.put('gate',12.1,6.27,far-27.4,25,25,25,0xffffff,0.24,0,0,true,false)
+  batch.put('gate',-9.3,10.97,far-37.4,23,23,23,0xffffff,0.21,0,0,true,false)
   for(let j=0;j<2;j++){
     const d=j?1:-1
-    factory(d*10+5.76,-7.1,far-23,7.4,10.5)
+    factory(d*5.42,-7.1,far-21,6.35,6.84)
     batch.beam([d*10+5.76,1.2,far-23],[d*18.3,-1.7,far-16.1],0.74,0xd3e2e2)
+  }
   }
   for(let i=0;i<14+Math.floor(detail*7);i++){
    const a=TAU*i/21+0.16,d=39+rng()*54
@@ -162,18 +180,20 @@ export class Landscape{
    if(Math.abs(x)<16&&z<4)continue
    const y=-2.9+rng()*14.3
    const radius=4.2+9*rng()
-   island(x,y,z,radius,34,false,Math.floor(8*rng()))
-   if(i%4===0)turbine(x,y,z,11,12)
-   else if(i%3===0)factory(x,y,z,8,10)
-   if(i%4===1)falls(x,y,z+radius,2.7,0)
+   if(avoid(x,z,radius))continue
+   island(x,y,z,radius,34,false,r.sector>=3?0:Math.floor(8*rng()))
+   if(i%4===0&&r.sector===0)turbine(x,y,z,11,12)
+   else if(i%3===0&&[0,1,3,5,6].includes(r.sector))factory(x,y,z,8,10)
+   if(i%4===1&&r.sector<4)falls(x,y,z+radius,2.7,0)
   }
   for(let i=0;i<46;i++){
     const a=i*2.39,d=94+rng()*72
     const h=24+rng()*44
+    if(avoid(Math.cos(a)*d,middle+Math.sin(a)*d,31))continue
     batch.put(pebble,Math.cos(a)*d,-26,middle+Math.sin(a)*d,9+rng()*22,h,19,new T.Color(0x185083).lerp(shade,rng()),a,0.16*rng(),0,true,false)
   }
   // Suspension lines loop from the outer towers behind the course.
-  for(const d of [-1,1]){
+  if(r.id===0)for(const d of [-1,1]){
    let last:Vec=[d*21,1.7,-20]
    for(let j=1;j<=14;j++){
     const u=j/14,pt:Vec=[d*(21-4*u),1.7-7*Math.sin(u*Math.PI),-20+(far-2)*u]
@@ -184,11 +204,11 @@ export class Landscape{
   }
   terrain.bake(parent,lib);batch.bake(parent)
   if([0,1,2,3].includes(r.sector)){
-    const surface=-3.14, base=-5.86
-    const bed=shape(parent,new T.PlaneGeometry(212,228),riverbed(lib.surface,new T.Color(0x026e8c)),0,base,middle)
+    const surface=-3.14-(r.id<80?base(r.id):0), bedY=surface-2.72
+    const bed=shape(parent,new T.PlaneGeometry(420,486),riverbed(lib.surface,new T.Color(0x026e8c)),0,bedY,middle)
     bed.rotation.x=-Math.PI/2;bed.receiveShadow=true
     if(detail>0.5){
-      const water=new WaterMesh(new T.PlaneGeometry(210,227),{
+      const water=new WaterMesh(new T.PlaneGeometry(412,482),{
         waterNormals:lib.surface.maps.lagoon.normal,waterColor:0x027598,alpha:0.608,
         sunDirection:vec(-16,27,9).normalize(),sunColor:0xfff5d3,distortionScale:2.75,
         size:7.4,resolutionScale:detail>1?0.58:0.34,fog:true

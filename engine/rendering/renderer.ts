@@ -4,6 +4,7 @@ import {Illumination} from './light'
 import {Library,disposeTree,vec,TAU,rect,pebble,solid} from './art'
 import {Sky} from './sky'
 import {Landscape} from './terrain'
+import {StreamingScene} from './streaming'
 import {Course} from './level'
 import {Pilot,Fleet} from './pilot'
 import {clamp,random,type Vec} from '../core'
@@ -61,12 +62,18 @@ export class Viewport{
  yaw=0;pitch=0.232;radius=7.21
  t=0;fps=60;lastSecond=0;fpsCount=0
  stage=new T.Group()
- pilot!:Pilot;fleet!:Fleet;level!:Course;sky!:Sky;land!:Landscape;fx!:Sparks
+ pilot!:Pilot;sky!:Sky;land!:Landscape;fx!:Sparks
  focus=new T.Vector3()
  trackY=0
  network=false
  freeCamera=false
  backend='WebGL 2'
+ world!:StreamingScene
+ private scenery=new T.Group()
+ private origin=new T.Vector3()
+ private lastOrigin=new T.Vector3()
+ private environment=-1
+ private stageRevision=-1
  private id=-1
  private quality=''
  private reset=true
@@ -107,22 +114,51 @@ export class Viewport{
  }
  load(g:Session){
   const r=g.route,cl=sectors[r.sector]
-  this.id=r.id;this.quality=this.options.quality
+  this.id=r.id;this.stageRevision=g.stageRevision;this.quality=this.options.quality
   this.resize()
   this.land?.dispose()
   disposeTree(this.stage,this.lib)
   this.stage=new T.Group();this.scene.add(this.stage)
+  this.pilot=new Pilot(this.stage,this.lib)
+  this.world=new StreamingScene(this.stage,this.lib)
+  this.fx=new Sparks(this.stage)
+  this.lastOrigin.fromArray(g.stream.shift)
+  this.origin.copy(this.lastOrigin)
+  this.landscape(g)
+  this.resetCamera()
+ }
+ private landscape(g:Session){
+  const r=g.route,cl=sectors[r.sector]
+  this.environment=r.sector
+  this.scenery=new T.Group();this.stage.add(this.scenery)
+  this.origin.fromArray(g.stream.shift)
   this.scene.background=new T.Color(cl.fog)
   this.scene.fog=new T.FogExp2(cl.fog,0.0094)
   this.light.color.set(cl.light)
   this.ambient.color.set(cl.floor)
-  this.sky=new Sky(this.stage,cl,714+r.id)
-  this.land=new Landscape(this.stage,this.lib,r,cl,this.quality==='High'?1.25:this.quality==='Low'?0.45:0.91,r.id+g.state.variant*61)
-  this.level=new Course(this.stage,this.lib,g)
-  this.pilot=new Pilot(this.stage,this.lib)
-  this.fleet=new Fleet(this.stage,this.lib)
-  this.fx=new Sparks(this.stage)
-  this.resetCamera()
+  const night=[3,5,6,7].includes(r.sector)
+  this.light.intensity=night?1.52:2.34
+  this.ambient.intensity=night?1.08:1.46
+  this.ambient.groundColor.set(night?0x4b3e83:0x7d9bda)
+  this.sky=new Sky(this.scenery,cl,714+r.sector)
+  const neighbours=g.stream.spans.filter(a=>a.id!==r.id).flatMap(a=>a.r.blocks.map(b=>({...b,at:b.at.map((v,i)=>v+a.offset[i]) as Vec})))
+  this.land=new Landscape(this.scenery,this.lib,{...r,blocks:[...r.blocks,...neighbours]},cl,this.quality==='High'?1.25:this.quality==='Low'?0.45:0.91,r.id+g.state.variant*61)
+ }
+ private syncWorld(g:Session){
+  const current=vec(...g.stream.shift)
+  const delta=this.lastOrigin.clone().sub(current)
+  if(delta.lengthSq()>0){
+    this.focus.add(delta);this.trackY+=delta.y
+    this.camera.position.add(delta)
+    this.lastOrigin.copy(current)
+    for(const p of this.fx.pieces)p.start.add(delta)
+  }
+  this.scenery.position.copy(this.origin).sub(current)
+  if(g.route.sector!==this.environment||Math.abs(this.scenery.position.z)>125){
+    this.land.dispose()
+    disposeTree(this.scenery,this.lib)
+    this.landscape(g)
+  }
  }
  resetCamera(){
   this.yaw=0;this.pitch=0.232;this.radius=this.options.distance;this.reset=true
@@ -158,7 +194,8 @@ export class Viewport{
   this.reset=false
  }
  frame(g:Session,dt:number,paused=false){
-   if(g.route.id!==this.id||this.quality!==this.options.quality)this.load(g)
+   if(this.stageRevision!==g.stageRevision||this.quality!==this.options.quality)this.load(g)
+   this.syncWorld(g)
    const p=g.p
    if(!paused)this.t+=dt
    const t=this.t,pos=g.position
@@ -166,10 +203,9 @@ export class Viewport{
    this.pilot.update(p,t,paused?0:dt,pos)
    this.light.target.position.set(pos[0],pos[1],pos[2]-6)
    this.light.position.copy(this.light.target.position).add(this.sun)
-   this.sky.tick(this.camera)
+   this.sky.tick(this.camera);this.sky.root.position.sub(this.scenery.position)
    this.land.tick(t,paused?0:dt,!!g.line)
-   this.level.tick(t,g)
-   this.fleet.tick(g,t,this.camera,this.network||this.options.trails)
+   this.world.tick(g,t,paused?0:dt,this.camera,this.network||this.options.trails,this.freeCamera)
    this.fx.tick(t)
    this.lights.render(this.options.quality)
    this.lastSecond+=dt;this.fpsCount++

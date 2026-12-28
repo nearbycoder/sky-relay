@@ -1,10 +1,16 @@
 import { $,icon,crystal,asset,escapeText } from '../../website/shared'
-import {Core,format,fmtTime,quantity,dist,clamp,ZERO} from '../../engine/core'
+import {Core,format,log,fmtTime,quantity,dist,clamp,ZERO} from '../../engine/core'
 import type {Session} from '../session'
 import {resources,icons,population} from '../state'
 import {rank,skillCost,skills,lockReason} from '../economy/upgrades'
 import type {Viewport} from '../../engine/rendering/renderer'
+import {allowed,capacity,deployCost} from '../automation/network'
+import {modeHint} from '../modes'
+import {gate,activeLines} from '../progression'
 import {pretty,type Options,type Action} from '../../engine/input'
+import {artifactId,relics} from '../../worlds/hollows'
+import {lane,twin} from '../../worlds/topology'
+import {getRoute} from '../../worlds/routes'
 import {sectors} from '../../worlds/climate'
 export function currency(id:number,size=21){return id===0?crystal(size):icon(icons[id],size,'currency c'+id)}
 export function round(action:string,label:string,symbol:string,size=20){
@@ -23,7 +29,7 @@ export class Hud{
  private lastCount=''
  private lastHint=''
  private hasShot=false
- private lastRate=0
+ private lastRate=0;private route=-1
  constructor(public g:Session,public view:Viewport,public opts:Options){
   this.amount=quantity(g.state.balances[0]);this.mount()
  }
@@ -37,7 +43,7 @@ export class Hud{
      <div class="location-icon">${icon('map-pin',24)}</div>
      <div><span class="label">${sectors[r.sector].name}</span><h2>${r.name}</h2></div>${icon('chevron-down',17)}
    </button>
-   <div id="objective" class="hint objective"></div></div>
+   <div id="objective" class="hint objective"></div><div id="mode-hint" class="hint"></div><aside id="reward"></aside></div>
    <button class="statusbox wallet" data-act="network" aria-label="Production details">
     <div class="energy-icon">${crystal(30)}</div>
     <span><small class="label">Energy</small><strong id="energy">0</strong></span>
@@ -49,6 +55,9 @@ export class Hud{
     <div id="clock"></div><span id="stats"></span>
    </div>
    <div class="world-label" id="target"></div>
+   <div class="world-label" id="nook-label"></div>
+   <div class="world-label" id="anchor-label"></div>
+   <div class="world-label side-label" id="fork-left"></div><div class="world-label side-label" id="fork-right"></div>
    <div class="world-label" id="pad-label"></div>
    <div class="world-label" id="terminal-label"></div>
    <div id="dock">${tool('upgrades','Upgrades','chevrons-up','hot')}${tool('couriers','Couriers','bot')}${tool('map','Map','map')}${tool('build','Build','construction')}</div>
@@ -59,17 +68,45 @@ export class Hud{
     <button data-touch="sprint" aria-label="Sprint">${icon('footprints',20)}</button>
    </div>
   `
-  this.lastRev=-1;this.lastCount='';this.lastHint=''
+  this.route=r.id;this.lastRev=-1;this.lastCount='';this.lastHint=''
   this.refresh()
  }
  refresh(){
   const g=this.g,s=g.state,r=g.route,o=this.opts,l=g.line
   const n=population(s)
-  $('#objective').innerHTML=`<span class="dot"></span><span>${l&&r.id===0&&!l.best.shortcut&&rank(s,'double')?'Double jump to the high pad on the left.':l?'Beat your best time of '+fmtTime(l.best.seconds):r.brief}</span>`
+  const id=twin(r.id)
+  let hint=g.exploring?'Exploring · Return to launch to record a run.':g.receipt&&id>=0&&g.p[2]>-4.2?'Head left or right. Both paths rejoin.':''
+  if(g.waitingGate&&g.line){
+    const goal=gate(s,g.waitingGate)
+    hint='Restore '+sectors[g.waitingGate].name+' · '+goal.complete+'/'+goal.need+' routes · '+n+'/'+goal.crews+' bots · '+format(s.earned[goal.type],o.notation)+'/'+format(goal.funds,o.notation)+' '+resources[goal.type]
+  }
+  $('#objective').innerHTML=hint?'<span class="dot"></span><span>'+hint+'</span>':`<span class="dot"></span><span>${l&&r.id===0&&!l.best.shortcut&&rank(s,'double')?'Double jump to the high pad on the left.':l?'Beat your best time of '+fmtTime(l.best.seconds):r.brief}</span>`
+  const reward=$('#reward'),current=g.receipt
+  reward.hidden=!current||o.minimal
+  if(current){
+    const data=current.data,line=s.lines[current.id]
+    const record=data.adopted&&data.old>0
+    const dbl=rank(s,'double')
+    const unit=deployCost(g.core,s,0),unlocked=allowed(s,line,0)
+    const paid=line.fleet.some(n=>n>0)
+    const value=data.improvement>0?' · +'+Math.round(data.improvement*100)+'% flow':''
+    reward.innerHTML='<div class="spread"><strong>'+icon(record?'trophy':'flag',15)+' '+(record?'New best!':data.newRoute?'Relay online!':'Delivered')+'</strong><span>'+fmtTime(data.run.seconds)+'</span></div>'+
+     '<div class="earned">'+currency(data.resource,18)+' +'+format(data.reward,o.notation)+' '+resources[data.resource]+value+'</div>'+
+     (current.id===0&&!dbl?'<button data-act="fastbuy" '+(s.balances[0]<log(24)?'disabled':'')+'>'+icon('chevrons-up',16)+' Double jump <span>'+crystal(14)+'24</span></button>':'')+
+     (paid?'<small>'+icon('bot',15)+' '+format(g.production.byLine[current.id],o.notation)+'/s · Couriers online</small>':unlocked?'<button data-act="fastdeploy" '+(s.balances[0]<unit||n>=capacity(s)?'disabled':'')+'>'+icon('bot',16)+' Deploy Runner <span>'+crystal(14)+format(unit,o.notation)+'</span></button>':'<button data-act="assign:'+current.id+'">'+icon('bot',16)+' Choose a courier</button>')+
+     '<button class="rerun" data-act="rerun">'+icon('rotate-ccw',15)+(current.id===0&&dbl&&!data.run.shortcut?'Try shortcut':'Run again')+'</button>'
+  }
+  for(const [el,dir] of [['#fork-left',-1],['#fork-right',1]] as const){
+   const a=g.stream.spans.find(v=>v.row===0&&lane(v.id)===dir)
+   const e=$(el);e.hidden=true
+   if(a)e.innerHTML='<div>'+currency(a.r.resource,15)+' '+a.r.name+'</div><i></i>'
+  }
+  $('#anchor-label').innerHTML='<div>'+icon('cable',14)+' Grapple '+control(o,'grapple')+'</div><i></i>'
+  $('#nook-label').innerHTML='<div>'+icon('sparkles',15)+' '+relics[artifactId(r.id)][0]+'</div><i></i>'
   const ability=(id:string,name:string,action:Action,symbol:string)=>rank(s,id)?`<div data-ability="${id}">${icon(symbol,19)}${name} ${control(o,action)}</div>`:''
   $('#abilities').innerHTML=ability('double','Double jump','jump','chevrons-up')+ability('dash','Dash','dash','fast-forward')+ability('hook','Grapple','grapple','cable')+ability('flight','Fly','flight','rocket')
   $('#btn-couriers span').textContent=n?'Couriers · '+n:'Couriers'
-  $('#btn-build').hidden=r.sector===0&&!l&&s.mode!=='Sandbox'
+  $('#btn-build').hidden=r.sector===0&&!l&&!n&&s.mode!=='Sandbox'
   $('#touch [data-touch="dash"]').toggleAttribute('hidden',!rank(s,'dash'))
   $('#touch [data-touch="sprint"]').toggleAttribute('hidden',!rank(s,'sprint'))
   $('#target').innerHTML=`<div>${icon('flag',13,'solid')}<span>Relay</span><b></b></div><i></i>`
@@ -90,7 +127,8 @@ export class Hud{
  }
  tick(dt:number,gamepad:boolean){
   const {g,view,opts:o}=this,s=g.state,r=g.route,p=g.p
-  if(this.lastRev!==g.revision)this.refresh()
+  if(this.route!==r.id)this.mount()
+  else if(this.lastRev!==g.revision)this.refresh()
   this.amount+=(quantity(s.balances[0])-this.amount)*Math.min(1,dt*12)
   const cash=s.balances[0]>100||this.amount<0.005?s.balances[0]:Math.log10(this.amount)
   $('#energy').textContent=format(cash,o.notation,1)
@@ -105,20 +143,34 @@ export class Hud{
   const now=Math.floor(view.t*5)
   if(now!==this.lastRate){
     this.lastRate=now
+    const extra=modeHint(s)
+    $('#mode-hint').textContent=extra;$('#mode-hint').hidden=!extra
+    $('#rate').title=activeLines(s)+' active production networks'
     $('#bank').innerHTML=s.balances.map((b,i)=>i>0&&b>ZERO/2?`<span>${currency(i,18)}${format(b,o.notation,1)}</span>`:'').join('')
     $('#btn-upgrades').classList.toggle('ready',skills.some(k=>!lockReason(s,k)&&s.balances[k.resource]>=skillCost(g.core,s,k)))
   }
-  const terminal=dist(p,[-3.56,0,-1.38])<3.2
+  const terminal=dist(p,[-3.56,0,-1.38])<2.8&&!g.receipt
   const loc=(selector:string,v:ReturnType<Viewport['project']>,visible:boolean)=>{
    const el=$(selector)
    el.hidden=!v.visible||!visible||v.y<60||v.y>innerHeight-82
    if(!el.hidden)el.style.transform='translate('+v.x+'px,'+v.y+'px) translate(-50%,-100%)'
   }
   loc('#terminal-label',view.project([-3.56,2.21,-1.38]),terminal)
-  loc('#target',view.project(g.finish,5.48),dist(p,g.finish)>7)
+  loc('#target',view.project(g.finish,5.48),dist(p,g.finish)>7&&(!lane(r.id)||p[2]<-4.2))
   $('#target b').textContent=Math.round(dist(p,g.finish))+' m'
-  const pad=r.blocks.find(b=>b.kind==='boost')
-  if(pad)loc('#pad-label',view.project(pad.at,1.12),p[2]>pad.at[2]+1&&!o.minimal)
+  const vault=r.blocks.find(b=>b.tag==='hollow')
+  if(vault)loc('#nook-label',view.project(vault.at,2.85),!s.discoveries.includes(r.id)&&(rank(s,'finder')>0||dist(p,vault.at)<9)&&!o.minimal)
+  else $('#nook-label').hidden=true
+  if(g.activeAnchor!==-1&&r.anchors[g.activeAnchor])loc('#anchor-label',view.project(r.anchors[g.activeAnchor],1.43),!o.minimal)
+  else $('#anchor-label').hidden=true
+  if(lane(r.id)){
+   for(const a of g.stream.spans){
+    if(a.row!==0)continue
+    loc(lane(a.id)<0?'#fork-left':'#fork-right',view.project(a.r.blocks[1].at,1.74),p[2]>-4.2&&!o.minimal)
+   }
+  }
+  const pad=r.blocks.find(b=>b.kind==='boost'&&b.tag!=='return')
+  if(pad)loc('#pad-label',view.project(pad.at,1.12),p[2]>pad.at[2]+1&&!o.minimal&&(!lane(r.id)||p[2]<-4.2))
   else $('#pad-label').hidden=true
   let which=gamepad?'pad':terminal?'terminal':!g.started?'idle':g.fallen>0?'fall':g.elapsed<11&&!g.line?'start':'run'
   if(this.lastHint!==which){

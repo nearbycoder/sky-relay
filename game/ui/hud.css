@@ -96,3 +96,24 @@ body{--gutter:12px}.statusbox{height:50px;padding:6px 10px;gap:7px;border-radius
 .tool span,.tool kbd{display:none}
 }
 @media(pointer:coarse) and (max-width:565px){#dock{bottom:11px}.touch>*{bottom:70px}[data-touch=dash]{bottom:168px}[data-touch=sprint]{bottom:85px}}
+#mode-hint{color:var(--sun);font:700 12px/1.45 Archivo;padding:8px 12px;border-radius:10px;max-width:min(28vw,310px)}
+#mode-hint:empty{display:none}
+#reward{background:linear-gradient(140deg,#112e51f8,#091b33f2);border:var(--border);border-radius:16px;box-shadow:var(--shadow);padding:15px;width:247px;display:grid;gap:9px;animation:enter .26s ease-out}
+#reward strong,#reward button,#reward button span,#reward small,#reward .earned{display:flex;align-items:center;gap:6px}
+#reward strong{font:850 16px Archivo;letter-spacing:-.02em}
+#reward strong .ic,#reward small{color:#66ffe1}
+#reward .spread>span,#reward small{font:700 12px Archivo}
+#reward .earned{font:800 14px Archivo;color:var(--sun);margin-bottom:3px}
+#reward button{background:var(--sun);color:var(--dark);padding:10px 12px;border-radius:9px;font:800 13px Archivo;text-align:left}
+#reward button:disabled{opacity:.59}
+#reward button span{margin-left:auto;gap:3px}
+#reward .rerun{color:white;background:#ffffff0c;border:1px solid var(--line)}
+#reward button:hover:not(:disabled){background:#fff;color:var(--dark)}
+.side-label>div{color:white;background:#081933f2}
+#nook-label{color:#fbc6ff}
+#anchor-label{color:#92fdff}
+#hud.minimal #mode-hint{display:none}
+@media(max-width:1370px){#dock .tool:not(.hot) kbd{display:none}#dock .tool:not(.hot){justify-content:center}}
+@media(max-width:1080px){#reward{width:192px;padding:12px;gap:6px}#reward strong{font-size:13px}#reward button{font-size:12px;min-height:32px;padding:6px 7px}#reward .spread{gap:4px}#reward .earned{font-size:12px}}
+@media(max-width:650px),(max-height:540px){#reward{width:158px;padding:9px;gap:5px;border-radius:12px}#reward .spread>span,.side-label .ic{display:none}#reward strong{font-size:13px}#reward .earned{font-size:11px}#reward button{font-size:11px;padding:6px}#mode-hint{font-size:10px;max-width:161px}}
+@media(max-height:465px){.tl:has(#reward:not([hidden])) .objective{display:none}#reward button{min-height:27px}#reward .earned{margin:0}#reward{padding:8px;gap:4px}}

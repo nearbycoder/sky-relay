@@ -1,6 +1,9 @@
 import {Core,log,ZERO} from '../../engine/core'
 import {type Progress,type Line,population} from '../state'
-import {boost,rank,unlockedWorlds} from '../economy/upgrades'
+import {rating,globalRating} from '../infrastructure'
+import {schedule} from './editor'
+import {boost,rank,unlockedWorlds,specific} from '../economy/upgrades'
+import {relic} from '../../worlds/hollows'
 import {getRoute} from '../../worlds/routes'
 export const couriers=[
  {id:'runner',name:'Runner',tag:'Quick ground routes',hint:'Darts along short paths. Earns 25% extra on quick runs.',speed:1.06,carry:1,cost:18,sector:0,mask:1,color:'#ffc536'},
@@ -12,7 +15,7 @@ export const couriers=[
  {id:'architect',name:'Architect',tag:'Infrastructure',hint:'Every machine on the route adds 25% carrying capacity.',speed:0.93,carry:3.6,cost:198000,sector:5,mask:1023,color:'#fc8197'},
  {id:'quantum',name:'Quantum',tag:'Instant return',hint:'Ignores travel restrictions and folds the return trip into a blink.',speed:2.02,carry:6,cost:2.6e6,sector:6,mask:1023,color:'#93f7ff'}
 ]
-export function capacity(s:Progress){return s.mode==='Sandbox'?1e6:12+rank(s,'hangar')*24}
+export function capacity(s:Progress){return s.mode==='Sandbox'?1e6:s.mode==='Daily Network'||s.mode==='Custom'?s.challenge.limit:12+12*relic(s,3)+rank(s,'hangar')*24+rank(s,'warehouse')*1000+globalRating(s,'hangar')*40}
 export function deployCost(c:Core,s:Progress,type:number,count=1){
  const unit=couriers[type]
  const deployed=population(s)
@@ -41,25 +44,53 @@ export function deploy(c:Core,s:Progress,id:number,type:number,count=1){
 export function performanceFor(c:Core,s:Progress,id:number,l:Line,type:number){
  const u=couriers[type], r=getRoute(id)
  const pace=u.speed*(1+rank(s,'drive')*0.15)
- const wait=l.orders.reduce((sum,o)=>sum+(o.command==='Hold'?o.value:0),0)
- const recall=type===7?0.1:1.3
- const cycle=c.cycle(l.best.seconds,pace,wait,recall)
+ const plan=schedule(s,l),wait=0
+ const recall=(type===7?0.1:1.3-rank(s,'recall')*0.12)*(0.94**relic(s,12))
+ const cycle=c.cycle(plan.seconds,pace,wait,recall)
  const conditional=[l.best.seconds<6?1.25:1,r.blocks[r.finish].at[1]>=6?1.8:1,l.best.shortcut?2:1,r.blocks.length>=10?1.8:1,r.resource===2?1.7:1,1,1+(s.works[id]?.length||0)*0.25,1][type]
- const payload=log(r.pay*0.34*u.carry*conditional)+boost(s)+log(1+0.1*Math.sqrt(l.fleet[5]))
+ const mix=l.fleet.filter(n=>n>0).length
+ const structures=(s.works[id]?.length||0)*rank(s,'festoon')
+ const depth=id>=1000&&id<1e6?id-1000:0
+ const payload=depth*log(1.64)+log(r.pay*0.34*u.carry*conditional*plan.carry)+boost(s)+specific(s,r.resource)+
+   log(1+0.1*Math.sqrt(l.fleet[5])+rank(s,'combo')*mix*0.07+structures*0.06+rating(s,id,'pipe')*0.18)+
+   (s.variant===1&&r.resource===2?log(3):s.variant===2&&l.best.shortcut?log(5):0)
  const rate=c.rate(l.fleet[type],payload,cycle,l.active&&allowed(s,l,type)?1:0)
- return {rate,payload,cycle,recall,pace,wait}
+ return {rate,payload,cycle,recall,pace,wait,plan}
 }
 export function compute(c:Core,s:Progress){
- const rates:number[]=Array(5).fill(ZERO), byLine:Record<number,number>={}
- for(const [key,l] of Object.entries(s.lines)){
+ const rates:number[]=Array(5).fill(ZERO),byLine:Record<number,number>={},forwarded:Record<number,number>={}
+ let linked=0
+ const groups=Object.entries(s.lines)
+ for(const [id,l] of groups){
+   if(l.active&&l.best.seconds<=getRoute(+id).par&&l.fleet.some((v,i)=>v>0&&allowed(s,l,i)))linked++
+ }
+ const synch=linked<2?0:log(1+0.12*relic(s,7)+0.1*rank(s,'sync')*Math.min(8,linked))
+ for(const [key,l] of groups){
    const id=+key,r=getRoute(id)
    let total=ZERO
    for(let type=0;type<l.fleet.length;type++){
-    if(!l.fleet[type])continue
-    total=c.add(total,performanceFor(c,s,id,l,type).rate)
+     if(!l.fleet[type])continue
+     total=c.add(total,performanceFor(c,s,id,l,type).rate)
    }
+   if(total<=ZERO/2){byLine[id]=ZERO;continue}
+   total+=synch
    byLine[id]=total
-   rates[r.resource]=c.add(rates[r.resource],total)
+   const dest=s.lines[l.to],type=dest?getRoute(l.to).resource:-1
+   const add=(i:number,frac:number)=>{if(frac>0)rates[i]=c.add(rates[i],total+log(frac))}
+   if(r.resource!==0)add(0,0.05*rank(s,'spectrum'))
+   add(0,0.1*rating(s,id,'power'))
+   add(2,0.05*rating(s,id,'processor'))
+   if(linked>=2)add(3,0.009*Math.min(8,linked))
+   let remain=1
+   if(dest&&dest.active&&l.share>0&&(l.threshold===0||s.balances[type]<log(l.threshold))){
+     const fraction=l.share*0.85
+     add(type,fraction)
+     forwarded[id]=total+log(fraction)
+     remain-=l.share
+   }
+   if(l.priority>=0&&l.priority<=3&&l.priority!==r.resource){
+     add(l.priority,remain*0.68)
+   }else add(r.resource,remain)
  }
- return {rates,byLine}
+ return {rates,byLine,forwarded,linked}
 }

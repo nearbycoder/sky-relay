@@ -1,0 +1,31 @@
+namespace relay
+
+// Streaming Adler-32 catches torn writes and accidental changes in portable
+// saves. It is only an integrity check. All fields are validated after decoding.
+@export("relay_checksum")
+pub fn checksum(bytes:[u8], state:u32) -> u32 {
+    let a=state&65535u32
+    let b=state>>16u32
+    for j in 0..bytes.len() {
+        a=(a+bytes[j].to_u32())%65521u32
+        b=(b+a)%65521u32
+    }
+    (b<<16u32)|a
+}
+
+// Clamp negative clock corrections, offline storage extensions and grade bonuses.
+@export("relay_away")
+pub fn away(delta:f64, upgrades:f64, silos:f64) -> f64 {
+    if !std.f64.is_finite(delta) || delta<=0.0 { return 0.0 }
+    let hours=std.num.min(72.0,8.0+std.num.clamp(upgrades,0.0,8.0)*2.0+std.num.max(0.0,silos)*0.5)
+    std.num.min(delta,hours*3600.0)
+}
+
+test "a save checksum can be streamed across chunks" {
+    let a:Vec<u8>=std.bytes.of_str("Sky")
+    let b:Vec<u8>=std.bytes.of_str(" Relay")
+    let all:Vec<u8>=std.bytes.of_str("Sky Relay")
+    assert checksum(all,1u32)==checksum(b,checksum(a,1u32))
+    assert away(999999.0,1.0,1.0)==37800.0
+    assert away(-250.0,0.0,0.0)==0.0
+}

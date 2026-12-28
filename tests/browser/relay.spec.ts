@@ -23,9 +23,9 @@ test('launch, record a route, spend, deploy and improve the same line',async({pa
      key('KeyW',true)
      if(left)key('KeyA',true)
      const testRun=()=>{
-      if(g.result||g.state.falls!==fall||g.elapsed>10){
+      if(g.receipt||g.state.falls!==fall||g.elapsed>10){
         key('KeyW',false);key('KeyA',false);key('Space',false)
-        if(g.result)resolve()
+        if(g.receipt)resolve()
         else reject(Error('Failed to land at '+g.position))
         return
       }
@@ -43,17 +43,21 @@ test('launch, record a route, spend, deploy and improve the same line',async({pa
    }),shortcut)
  }
  await run(false)
- await expect(p.locator('.result h2')).toContainText('Relay online')
- await p.locator('.result [data-act="buy:double"]').click()
- await p.locator('.result [data-act="deploy"]').click()
+ await expect(p.locator('#reward strong')).toContainText('Relay online')
+ await expect(p.locator('#screen')).toBeHidden()
+ expect(await p.evaluate(()=>window.relay.g.state.route)).toBe(1)
+ await expect(p.locator('#fork-left')).toBeVisible()
+ await expect(p.locator('#fork-right')).toBeVisible()
+ await p.locator('#reward [data-act="fastbuy"]').click()
+ await p.locator('#reward [data-act="fastdeploy"]').click()
  const earned=await p.evaluate(()=>window.relay.g.state.balances[0])
  await p.waitForFunction(v=>window.relay.g.state.balances[0]>v,earned)
- await p.locator('.result [data-act="restart"]').click()
+ await p.locator('#reward [data-act="rerun"]').click()
  await run(true)
- expect(await p.evaluate(()=>window.relay.g.result?.improvement)).toBeGreaterThan(0.12)
- expect(await p.evaluate(()=>window.relay.g.result?.run.shortcut)).toBe(true)
- await expect(p.locator('.result h2')).toContainText('New best')
- await p.locator('.result [data-act="restart"]').click()
+ expect(await p.evaluate(()=>window.relay.g.receipt?.data.improvement)).toBeGreaterThan(0.12)
+ expect(await p.evaluate(()=>window.relay.g.receipt?.data.run.shortcut)).toBe(true)
+ await expect(p.locator('#reward strong')).toContainText('New best')
+ await p.locator('#reward [data-act="rerun"]').click()
  await p.keyboard.press('u');await expect(p.locator('.panel.upgrades')).toBeVisible()
  await p.keyboard.press('Escape')
  await p.keyboard.press('c');await expect(p.locator('.panel.couriers')).toBeVisible()

@@ -35,6 +35,7 @@ export type View=Float64Array<ArrayBuffer>
 type Fn=(...args:number[])=>number
 type Lib=Record<`relay_${string}`,Fn>&{memory:WebAssembly.Memory,blood_alloc:Fn,__wasm_call_ctors:Fn}
 export class Core{
+ static active:Core
  private constructor(readonly lib:Lib) {
   this.region=lib.blood_alloc(65536*8,16) >>> 0
   if(!this.region)throw Error("Could not allocate simulation memory")
@@ -55,7 +56,8 @@ export class Core{
    const result=await WebAssembly.instantiate(source,{})
    const lib=result.instance.exports as unknown as Lib
    lib.__wasm_call_ctors?.()
-   return new Core(lib)
+   const core=new Core(lib)
+   Core.active=core;return core
  }
  // One allocation up front. No allocations in the frame loop.
  private region:number
@@ -68,6 +70,32 @@ export class Core{
  readonly sampleResult:View
  readonly trace:View
  private active:readonly number[]|undefined
+ layout(pattern:string,sector:number,bend:number,seed:number){
+   if(pattern.length<2||pattern.length>128)throw Error('Invalid route length')
+   const recipe=new TextEncoder().encode(pattern)
+   const input=new Uint8Array(this.lib.memory.buffer,this.region+32000*8,recipe.length)
+   const result=this.view(32500,recipe.length*6)
+   input.set(recipe)
+   this.lib.relay_layout(input.byteOffset,input.length,result.byteOffset,result.length,sector,bend,seed)
+   return [...result].map(n=>+n.toFixed(4))
+ }
+ connect(data:number[],depth:number,rise:number,lane:number,shape:number,base:number){
+   const points=this.view(32500,data.length);points.set(data)
+   this.lib.relay_connect(points.byteOffset,data.length,depth,rise,lane,shape,base)
+   return Array.from(points,v=>+v.toFixed(4))
+ }
+ checksum(json:string){
+   const b=new TextEncoder().encode(json)
+   const mem=new Uint8Array(this.lib.memory.buffer,this.region+35000*8,131072)
+   let state=1
+   for(let i=0;i<b.length;i+=mem.length){
+     const bytes=b.subarray(i,i+mem.length)
+     mem.set(bytes)
+     state=this.lib.relay_checksum(mem.byteOffset,bytes.length,state)>>>0
+   }
+   return state.toString(16).padStart(8,'0')
+ }
+ away(delta:number,rank:number,storage:number){return this.lib.relay_away(delta,rank,storage)}
  step(count:number){
    this.lib.relay_step(this.player.byteOffset,40,this.controls.byteOffset,48,this.tiles.byteOffset,count*12,STEP)
  }

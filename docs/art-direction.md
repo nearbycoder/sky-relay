@@ -32,3 +32,7 @@ OpenGame screen references used to study interface hierarchy and readable maps. 
 - [Condensate Runner · Condensate Runner](https://opengame.io/gui?set=condensate-runner&screen=condensate-runner)
 - [Archive Levitation Exchange · Telekinetic Abilities Grid](https://opengame.io/gui?set=archive-levitation-exchange&screen=telekinetic-abilities-grid)
 - [Railflip Rush · Coastal Rail World Map](https://opengame.io/gui?set=railflip-rush&screen=coastal-rail-world-map)
+
+For the expedition tools I also studied OpenGame’s [district logistics](https://opengame.io/gui?set=alpine-outpost&screen=district-distribution-logistics-and-supply-table), [settings navigation](https://opengame.io/gui?set=sundial-reef-loop-nine&screen=tangerine-stripe-options-menu), [mode cards](https://opengame.io/gui?set=payload-corner-hold&screen=play-mode-select) and [save slots](https://opengame.io/gui?set=fox-shrine-switch&screen=save-data-ledger). The game draws its own spatial points and panels on top of the actual running scene.
+
+The wind farm’s spillway hides a workshop. Look for a violet light and follow the stepping stones. Amber pickups, cyan travel cues and lilac relics keep separate meanings in all eight districts.
