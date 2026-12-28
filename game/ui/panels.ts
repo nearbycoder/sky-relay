@@ -46,7 +46,7 @@ export class Panels{
     else if(this.workshop.active)this.workshop.close()
     this.element.classList.toggle('survey',this.workshop.active)
     if(page==='map')this.atlas.reset()
-    if(['couriers','network'].includes(page))this.selected=this.g.line?s.route:+(Object.keys(s.lines)[0]||s.route)
+    if(['couriers','network'].includes(page))this.selected=this.g.receipt?.id??(this.g.line?s.route:+(Object.keys(s.lines)[0]||s.route))
    }
    dismissChoice()
    this.element.hidden=!this.open

@@ -26,6 +26,7 @@ export class Session{
  started=false
  stream:WorldStream
  receipt:{data:Result;id:number;at:number}|null=null
+ arrival:{id:number;at:number}|null=null
  exploring=false
  result:Result|null=null
  collected=new Set<number>()
@@ -95,7 +96,7 @@ export class Session{
    this.refresh();this.reset()
  }
  reset(){
-  this.receipt=null;this.exploring=false
+  this.receipt=this.arrival=null;this.exploring=false
   this.p.fill(0);this.p[6]=1;this.p[2]=1.25;this.prior=this.position;this.hazardImmune=0
   this.collected.clear();this.path=[];this.shortcut=false;this.started=false;this.elapsed=0
   this.switched=false;this.result=null;this.cargo=false;this.lowGravity=0;this.gateDelay=0;this.activeAnchor=-1;this.lastCell=-1;this.warned=0;this.checkpoint=-1;this.fallen=0;this.lastSafe=0
@@ -118,6 +119,8 @@ export class Session{
    for(let i=0;i<3;i++){p[i]-=delta[i];this.prior[i]-=delta[i];p[20+i]-=delta[i]}
    this.lastSafe-=delta[1]
    if(p[19]>-999)p[19]-=delta[1]
+   if(span.row===1&&this.receipt?.data.newRoute&&s.mode==='Campaign'&&
+     (span.r.sector!==this.route.sector||span.id===ENDLESS))this.arrival={id:span.id,at:this.time}
    this.route=span.r;s.route=span.id
    openRoute(s,span.id)
    if(!keepRun){
@@ -181,6 +184,7 @@ export class Session{
      this.exploring=false;this.elapsed=0;this.path=[];this.started=false;this.collected.clear()
      this.switched=false;this.cargo=false;this.shortcut=false;p[17]=0;this.revision++
    }
+   if(this.arrival&&this.time-this.arrival.at>6.5)this.arrival=null
    if(this.receipt&&(this.time-this.receipt.at>18||p[2]<-6||this.exploring&&this.time-this.receipt.at>10)){
      this.receipt=null;this.revision++
    }

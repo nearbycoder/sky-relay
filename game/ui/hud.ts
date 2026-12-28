@@ -13,7 +13,7 @@ export {control,key} from './button'
 import {pretty,type Options,type Action} from '../../engine/input'
 import {artifactId,relics} from '../../worlds/hollows'
 import {lane,twin} from '../../worlds/topology'
-import {getRoute} from '../../worlds/routes'
+import {getRoute,ENDLESS} from '../../worlds/routes'
 import {sectors} from '../../worlds/climate'
 export function currency(id:number,size=21){return id===0?crystal(size):icon(icons[id],size,'currency c'+id)}
 export function round(action:string,label:string,symbol:string,size=20){
@@ -54,6 +54,7 @@ export class Hud{
    <div class="tr">
     <div class="row">${round('sound',o.sound?'Mute':'Unmute',o.sound?'volume-2':'volume-x')}${round('fullscreen','Fullscreen',document.fullscreenElement?'minimize':'maximize')}${round('menu','Pause menu','menu',22)}</div>
     <div class="pad-help pause-tag">${xbox('Menu')} Menu</div><div id="clock"></div><span id="stats"></span>
+    <aside id="arrival" role="status" hidden></aside>
    </div>
    <div class="world-label" id="target"></div>
    <div class="world-label" id="nook-label"></div>
@@ -64,6 +65,16 @@ export class Hud{
    <div id="dock">${tool('upgrades','Upgrades','chevrons-up','hot')}${tool('couriers','Couriers','bot')}${tool('map','Map','map')}${tool('build','Build','construction')}</div>
    <div id="help"></div><div id="abilities"></div>
   `
+  if(g.arrival&&!o.minimal){
+    const epilogue=g.arrival.id===ENDLESS
+    const index=epilogue?7:Math.floor(g.arrival.id/10)
+    const area=sectors[index],el=$('#arrival')
+    el.innerHTML='<small>'+icon(epilogue?'sparkles':'radio-tower',14)+(epilogue?'Homeward delivered':'District 0'+(index+1)+' online')+'</small>'+
+      '<strong>'+(epilogue?'The light returns':area.name)+'</strong>'+
+      '<p>'+(epilogue?'The wind farm lights up below. Beyond the last ring, a new signal calls Mica into Deep Orbit.':area.story)+'</p>'
+    el.hidden=false
+    if(o.motion)el.classList.add('arriving')
+  }
   this.route=r.id;this.lastRev=-1;this.lastCount='';this.lastHint='';this.lastRate=-1
   this.refresh()
  }
@@ -124,6 +135,7 @@ export class Hud{
   const {g,view,opts:o}=this,s=g.state,r=g.route,p=g.p
   if(this.route!==r.id)this.mount()
   else if(this.lastRev!==g.revision)this.refresh()
+  if(!g.arrival)$('#arrival').hidden=true
   this.amount+=(quantity(s.balances[0])-this.amount)*Math.min(1,dt*12)
   const cash=s.balances[0]>100||this.amount<0.005?s.balances[0]:Math.log10(this.amount)
   $('#energy').textContent=s.mode==='Sandbox'?'∞':format(cash,o.notation,1)
@@ -141,6 +153,12 @@ export class Hud{
     const extra=modeHint(s)
     $('#mode-hint').textContent=extra;$('#mode-hint').hidden=!extra
     $('#rate').title=activeLines(s)+' active production networks'
+    if(g.receipt){
+      const deploy=this.element.querySelector<HTMLButtonElement>('[data-act=fastdeploy]')
+      if(deploy)deploy.disabled=s.balances[0]<deployCost(g.core,s,0)||population(s)>=capacity(s)
+      const buy=this.element.querySelector<HTMLButtonElement>('[data-act=fastbuy]')
+      if(buy)buy.disabled=s.balances[0]<log(24)
+    }
     $('#bank').innerHTML=s.balances.map((b,i)=>i>0&&b>ZERO/2?`<span>${currency(i,18)}${s.mode==='Sandbox'?'∞':format(b,o.notation,1)}</span>`:'').join('')
     $('#btn-upgrades').classList.toggle('ready',skills.some(k=>!lockReason(s,k)&&s.balances[k.resource]>=skillCost(g.core,s,k)))
   }
