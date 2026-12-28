@@ -1,11 +1,10 @@
-import {type Core,format,log,ZERO,type Notation} from '../../engine/core'
-import {rank,skills,type Skill,configure,boost,skillCost,lockReason} from './upgrades'
-import {type Progress,resources,population} from '../state'
-import {compute,capacity,deployCost} from '../automation/network'
-import {buildLimit,quote} from '../infrastructure'
-import {offlineLimit,duration} from '../saves/offline'
-import {gate} from '../progression'
-import {relic} from '../../worlds/hollows'
+import { type Core,format,type Notation } from '../../engine/core'
+import { rank,type Skill,configure,boost } from './upgrades'
+import { type Progress,resources } from '../state'
+import { compute,capacity,deployCost } from '../automation/network'
+import { buildLimit,quote } from '../infrastructure'
+import { offlineLimit,duration } from '../saves/offline'
+import { relic } from '../../worlds/hollows'
 
 const short=(n:number)=>String(+n.toFixed(2))
 const stats:Record<string,[number,string]>={
@@ -45,7 +44,7 @@ export function preview(c:Core,s:Progress,k:Skill,n:Notation){
  case 'scatter':return pair(12+a*3,12+b*3,'% per gem')
  case 'critical':return a?pair(11-a,11-b,'runs'):'Every 10th run'
  case 'stock':return format(quote(s,'bridge'),n)+' → '+format(quote(next,'bridge'),n)+' Energy'
- case 'bulk':return format(deployCost(c,s,0),n)+' → '+format(deployCost(c,next,0),n)+' Energy'
+ case 'bulk':return format(deployCost(s,0),n)+' → '+format(deployCost(next,0),n)+' Energy'
  case 'magnet':return pair(1.53+a*0.3+relic(s,1)*0.32,1.53+b*0.3+relic(s,1)*0.32,'m')
  case 'permit':return pair(100*0.79**a,100*0.79**b,'% cost')
  case 'relic':return pair(2**a,2**b,'× Flux')

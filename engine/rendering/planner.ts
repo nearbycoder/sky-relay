@@ -1,15 +1,14 @@
 import * as T from 'three'
-import type {Viewport} from './renderer'
-import {Library,Batch,vec,disc,rect,solid,disposeTree,shape,radial,billboard,TAU} from './art'
-import {type Route,getRoute} from '../../worlds/routes'
-import {type Vec,clamp} from '../core'
-import {type Progress,type Line,type Build} from '../../game/state'
-import {type Session} from '../../game/session'
-import {siteFor,routeFor} from '../../game/infrastructure'
-import {couriers,performanceFor} from '../../game/automation/network'
-import {schedule,stations} from '../../game/automation/editor'
-import {Equipment} from './equipment'
-import {$,$$} from '../../website/shared'
+import type { Viewport } from './renderer'
+import { Batch,vec,rect,disposeTree,shape,radial,billboard } from './art'
+import { type Route } from '../../worlds/routes'
+import { type Vec,clamp } from '../core'
+import { type Progress,type Line } from '../../game/state'
+import { type Session } from '../../game/session'
+import { siteFor,routeFor } from '../../game/infrastructure'
+import { couriers,performanceFor } from '../../game/automation/network'
+import { Equipment } from './equipment'
+import { $,$$ } from '../../website/shared'
 
 // A second camera shares the WebGPU device and Bloodshot library. The pilot's
 // live world stays intact even when inspecting a courier in another district.
@@ -51,7 +50,6 @@ export class Planner{
    const group=this.root
    const route=new T.Box3()
    const batch=new Batch(lib)
-   const highlight=new T.MeshBasicMaterial({color:0x62fcfb})
    const yellow=new T.MeshBasicMaterial({color:0xffbe2e})
    for(const [i,b] of r.blocks.entries()){
     const [x,y,z]=b.at,[w,d]=b.size

@@ -1,9 +1,9 @@
-import {Core,format} from '../engine/core'
-import {newGame} from '../game/state'
-import {Session} from '../game/session'
-import {performanceFor} from '../game/automation/network'
-import {runOpening} from '../game/automation/demonstration'
-import {$,$$,icon} from './shared'
+import { Core,format } from '../engine/core'
+import { newGame } from '../game/state'
+import { Session } from '../game/session'
+import { performanceFor } from '../game/automation/network'
+import { runOpening } from '../game/automation/demonstration'
+import { $,$$,icon } from './shared'
 
 // Two performances of the actual first route, in a private simulation. The
 // slider is a what-if calculation, independent of the saved campaign's hangar.

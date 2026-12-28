@@ -1,15 +1,15 @@
-import {Core,STEP,ZERO,log,dist,type Vec} from '../engine/core'
-import {getRoute,fillTiles,pickupPosition,type Route,ENDLESS} from '../worlds/routes'
-import {type Progress,type Recording,line,level} from './state'
-import {observatories} from '../worlds/observatories'
-import {artifactId,relics,relic} from '../worlds/hollows'
-import {adjacent,lane,twin} from '../worlds/topology'
-import {WorldStream,worldConnected,upcoming,type Span} from '../worlds/stream'
-import {checkOrbit,reveal,medals,openRoute,openSector,gate} from './progression'
-import {competitive} from './modes'
-import {routeFor} from './infrastructure'
-import {buy,configure,rank,boost,specific} from './economy/upgrades'
-import {allowed,compute,deploy} from './automation/network'
+import { Core,STEP,ZERO,log,dist,type Vec } from '../engine/core'
+import { fillTiles,pickupPosition,type Route,ENDLESS } from '../worlds/routes'
+import { type Progress,type Recording,line,level } from './state'
+import { observatories } from '../worlds/observatories'
+import { artifactId,relics,relic } from '../worlds/hollows'
+import { lane,twin } from '../worlds/topology'
+import { WorldStream,worldConnected,upcoming,type Span } from '../worlds/stream'
+import { checkOrbit,reveal,medals,openRoute,openSector } from './progression'
+import { competitive } from './modes'
+import { routeFor } from './infrastructure'
+import { buy,configure,rank,boost,specific } from './economy/upgrades'
+import { allowed,compute,deploy } from './automation/network'
 
 export type Cue='jump'|'double'|'land'|'dash'|'pickup'|'fall'|'finish'|'best'|'upgrade'|'deploy'|'alert'|'boost'|'travel'|'respawn'|'secret'|'ascend'|'medal'|'press'
 export interface Notice {type:Cue;text?:string;position?:Vec;value?:number}
@@ -34,7 +34,6 @@ export class Session{
  switched=false
  shortcut=false
  path:number[]=[]
- checkpoint=-1
  speedCap=0
  fallen=0
  lastSafe=0
@@ -48,10 +47,7 @@ export class Session{
  gateDelay=0
  cargo=false
  lowGravity=0
- modeClock=0
  hazardImmune=0
- lastCell=-1
- lastMilestone=-1
  pendingAwards:string[]=[]
  economySteps=0
  constructor(public core:Core,public state:Progress){
@@ -93,14 +89,14 @@ export class Session{
  }
  rebuild(){
    this.route=routeFor(this.state);this.stageRevision++
-   fillTiles(this.route,this.core.tiles,0,STEP,false)
+   fillTiles(this.route,this.core.tiles,0,false)
    this.refresh();this.reset()
  }
  reset(){
   this.receipt=this.arrival=null;this.exploring=false
   this.p.fill(0);this.p[6]=1;this.p[2]=1.25;this.prior=this.position;this.hazardImmune=0
   this.collected.clear();this.path=[];this.shortcut=false;this.started=false;this.elapsed=0
-  this.switched=false;this.result=null;this.cargo=false;this.lowGravity=0;this.gateDelay=0;this.activeAnchor=-1;this.lastCell=-1;this.warned=0;this.checkpoint=-1;this.fallen=0;this.lastSafe=0
+  this.switched=false;this.result=null;this.cargo=false;this.lowGravity=0;this.gateDelay=0;this.activeAnchor=-1;this.warned=0;this.fallen=0;this.lastSafe=0
   this.stream.rebuild(this.state,this.route,this.time)
   this.revision++
  }
@@ -129,7 +125,7 @@ export class Session{
     this.exploring=support!==0
    }
    this.result=null;this.switched=false;this.shortcut=false;this.cargo=false
-   this.checkpoint=-1;this.lastCell=-1;this.warned=0;this.activeAnchor=-1
+   this.warned=0;this.activeAnchor=-1
    this.collected.clear()
    p[6]=support+1
    this.stream.rebuild(s,this.route,this.time,false,delta)
@@ -156,7 +152,7 @@ export class Session{
    const s=this.state
    if(!this.continuous)return
    const gateId=this.waitingGate
-   if(gateId&&openSector(this.core,s,gateId)){
+   if(gateId&&openSector(s,gateId)){
      if(this.exploring)this.notify('press','Crossing online · Keep going')
      this.refresh()
    }
@@ -331,15 +327,16 @@ export class Session{
   }
   this.crossing()
   if(this.route!==r)return
-  if(!this.started&&!this.exploring)return
-  this.elapsed+=STEP
-  if(!this.exploring&&this.elapsed-this.path[this.path.length-5]>=1/15-1e-6)this.record()
+  // Residual momentum can carry a pilot off a station between recordings.
   if(p[6])this.lastSafe=p[1]
   if(p[1]<Math.min(-4.25,this.lastSafe-6.5)||this.elapsed>299&&!this.exploring){
    this.fallen=0.35;s.falls++
    this.notify('fall')
    return
   }
+  if(!this.started&&!this.exploring)return
+  this.elapsed+=STEP
+  if(!this.exploring&&this.elapsed-this.path[this.path.length-5]>=1/15-1e-6)this.record()
   const found=r.pickups
   for(let i=0;i<found.length;i++){
    if(this.collected.has(i))continue
@@ -409,10 +406,6 @@ export class Session{
       p[4]=(target[1]-p[1]+0.42)/travel;p[6]=0;p[10]=travel
       this.gateDelay=1.8;p[17]=p[17]|32;this.notify('dash',undefined,this.position)
     }
-  }
-  if(p[6]&&p[6]!==this.lastCell){
-    this.lastCell=p[6]
-    if(p[6]>1&&p[6]<=r.finish+1)this.checkpoint=p[6]-1
   }
   c[16]=(24-rank(s,'feather')*0.65)*(this.lowGravity>0?0.49:1)*(s.variant===2?0.85:1)
   if(s.balances[0]<log(STEP)&&s.mode!=='Sandbox')c[23]=0

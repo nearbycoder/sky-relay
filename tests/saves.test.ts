@@ -1,14 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {core,game,runOpening} from './harness'
-import {log,quantity,ZERO} from '../engine/core'
-import {decode,encode,FORMAT} from '../game/saves/codec'
-import {offlineLimit,catchUp} from '../game/saves/offline'
-import {construct,blueprint,install,changeBuild} from '../game/infrastructure'
-import {orderAt,branch,schedule,nudge} from '../game/automation/editor'
-import {startMode,parseChallenge,challengeCode,finishMode} from '../game/modes'
-import {newGame} from '../game/state'
-import {getRoute} from '../worlds/routes'
+import { core,game,runOpening } from './harness'
+import { log,quantity } from '../engine/core'
+import { decode,encode,FORMAT } from '../game/saves/codec'
+import { offlineLimit,catchUp } from '../game/saves/offline'
+import { construct,blueprint,install,changeBuild } from '../game/infrastructure'
+import { orderAt,branch,schedule,nudge } from '../game/automation/editor'
+import { startMode,parseChallenge,challengeCode,finishMode } from '../game/modes'
+import { newGame } from '../game/state'
 
 test('integrity check, round trip and semantic validation of imports',async()=>{
  const g=await game(),s=g.state,c=g.core

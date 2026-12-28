@@ -1,5 +1,5 @@
-import {Core,type Vec} from '../engine/core'
-import type {Route,Platform} from './routes'
+import { Core,type Vec } from '../engine/core'
+import type { Route,Platform } from './routes'
 
 export const observatories=[
  ['Wind organ','Slipstream','Add a dash before landing once Air dash is equipped.','wind'],

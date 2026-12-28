@@ -1,11 +1,11 @@
 import * as T from 'three'
-import {type Session} from '../../game/session'
-import {type Vec,random,clamp} from '../core'
-import {Library,Batch,billboard,radial,vec,pebble,rect,shaft,disc,shape,TAU,solid} from './art'
-import {sectors} from '../../worlds/climate'
-import {type Route,getRoute} from '../../worlds/routes'
-import {twin} from '../../worlds/topology'
-import {population} from '../../game/state'
+import { type Session } from '../../game/session'
+import { type Vec,random } from '../core'
+import { Library,Batch,billboard,radial,pebble,rect,shaft,disc,shape,TAU } from './art'
+import { sectors } from '../../worlds/climate'
+import { type Route,getRoute } from '../../worlds/routes'
+import { twin } from '../../worlds/topology'
+import { population } from '../../game/state'
 
 // Each sector adds a silhouette family. Spacing is relative to the playable
 // route's envelope so a turn cannot send the camera through a scenic building.
@@ -22,7 +22,7 @@ export class District{
    const west=Math.min(...coords.map(c=>c[0]))-12
    const east=Math.max(...coords.map(c=>c[0]))+12
    const north=Math.min(...coords.map(c=>c[2]))-10
-   const [fx,fy,fz]=route.blocks[route.finish].at
+   const [fx,fy]=route.blocks[route.finish].at
    const indigo=0x162a49,steel=0x607996,orange=cl.accent,glow=cl.signal
    const halo=radial('#'+glow.toString(16).padStart(6,'0'),0.13)
    parent.add(this.power)

@@ -1,7 +1,7 @@
-import type { Input, Session } from '../game/session'
-import {clamp,type Notation} from './core'
-import type {Viewport,VisualSettings} from './rendering/renderer'
-import {activePad,stickInput,padActions,NavigationRepeat,direction,type PadNavigation,type PadOperation} from './gamepad'
+import type { Input,Session } from '../game/session'
+import { clamp,type Notation } from './core'
+import type { Viewport,VisualSettings } from './rendering/renderer'
+import { activePad,stickInput,padActions,NavigationRepeat,direction,type PadNavigation,type PadOperation } from './gamepad'
 
 export const bindings={
  forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD',jump:'Space',sprint:'ShiftLeft',dash:'KeyE',dive:'KeyQ',grapple:'KeyF',flight:'KeyV',blink:'KeyT',reverse:'KeyG',launch:'KeyL',

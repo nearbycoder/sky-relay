@@ -1,9 +1,9 @@
 import * as T from 'three'
-import {Library,radial,billboard,unitPanel,shape,vec,TAU,rect} from './art'
-import {clamp,type View,type Vec} from '../core'
-import type {Span} from '../../worlds/stream'
-import type {Session} from '../../game/session'
-import {couriers,performanceFor,allowed} from '../../game/automation/network'
+import { Library,radial,billboard,unitPanel,shape,vec } from './art'
+import { clamp,type View,type Vec } from '../core'
+import type { Span } from '../../worlds/stream'
+import type { Session } from '../../game/session'
+import { couriers,performanceFor,allowed } from '../../game/automation/network'
 
 const shadowMap=()=>radial('#10233e',0.42)
 export class Pilot{

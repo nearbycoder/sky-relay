@@ -1,0 +1,12 @@
+build/
+dist/
+.tooling/
+node_modules/
+test-results/
+playwright-report/
+public/
+coverage/
+package-lock.json
+bloodshot/
+engine/core/
+licenses/

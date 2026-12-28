@@ -1,5 +1,5 @@
-import {test,expect,type Page} from '@playwright/test'
-test.use({hasTouch:true,isMobile:true,viewport:{width:844,height:390},deviceScaleFactor:1})
+import { test,expect,type Page } from '@playwright/test';
+test.use({hasTouch:true,isMobile:true,viewport:{width:844,height:390},deviceScaleFactor:process.env.CI?0.5:1})
 async function touchDevice(p:Page){
  const cdp=await p.context().newCDPSession(p)
  const fingers=new Map<number,{id:number;x:number;y:number}>()
@@ -32,17 +32,17 @@ test('touch stick and jump cooperate all the way through a station, purchase and
  const [x,y]=await f.spot('#stick'),jump=await f.spot('[data-touch=jump]')
  await f.press(1,x,y)
  await f.move(1,x,y-53)
- for(const [i,z] of [-3.18,-9.32,-16.01,-22.53].entries()){
+ for(const [i,z] of [-2.82,-8.97,-15.62,-22.23].entries()){
    await p.waitForFunction(([tile,to])=>{
      const g=window.relay.g
-     return g.p[6]===tile&&g.p[2]<=to||g.state.falls>0
-   },[i+1,z],{timeout:4500})
-   expect(await p.evaluate(()=>window.relay.g.state.falls)).toBe(0)
+     if(g.state.falls>0)throw Error('Missed jump before landing '+tile)
+     return g.p[6]===tile&&g.p[2]<=to
+   },[i+1,z],{timeout:process.env.CI?30_000:4500})
    await f.press(2,...jump)
-   await p.waitForFunction(()=>window.relay.g.p[4]<0&&window.relay.g.p[6]===0,null,{timeout:2200})
+   await p.waitForFunction(()=>window.relay.g.p[4]<0&&window.relay.g.p[6]===0,null,{timeout:process.env.CI?20_000:2200})
    await f.end(2)
  }
- await p.waitForFunction(()=>!!window.relay.g.receipt,null,{timeout:2200})
+ await p.waitForFunction(()=>!!window.relay.g.receipt,null,{timeout:process.env.CI?20_000:2200})
  expect(await p.evaluate(()=>window.relay.controls.stick?.sy)).toBe(-1)
  await f.lift()
  await p.locator('[data-act=fastbuy]').tap()

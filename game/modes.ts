@@ -1,6 +1,6 @@
-import {format,fmtTime,log,quantity,random,clamp} from '../engine/core'
-import {CUSTOM,DAILY,ENDLESS,getRoute,specialId} from '../worlds/routes'
-import {newGame,population,type Progress,type Mode,type Challenge} from './state'
+import { format,fmtTime,log,random } from '../engine/core'
+import { CUSTOM,DAILY,ENDLESS,getRoute,specialId } from '../worlds/routes'
+import { newGame,population,type Progress,type Mode,type Challenge } from './state'
 export function orbitCost(id:number){return log(1500)+(id-ENDLESS)*log(1.85)}
 
 export const modes:{name:Mode;icon:string;desc:string}[]=[

@@ -1,4 +1,4 @@
-import {Session,idle} from '../session'
+import { Session,idle } from '../session'
 // Plain controller input for the website demo, capture and loop regression.
 export function runOpening(g:Session,fast=false,debug=false){
  const i=idle()

@@ -1,16 +1,14 @@
 import * as T from 'three'
-import {WebGPURenderer} from 'three/webgpu'
-import {Illumination} from './light'
-import {Library,disposeTree,vec,TAU,rect,pebble,solid} from './art'
-import {Sky} from './sky'
-import {Landscape} from './terrain'
-import {StreamingScene} from './streaming'
-import {Course} from './level'
-import {Pilot,Fleet} from './pilot'
-import {clamp,random,type Vec} from '../core'
-import {sectors} from '../../worlds/climate'
-import {population} from '../../game/state'
-import type {Session,Cue} from '../../game/session'
+import { WebGPURenderer } from 'three/webgpu'
+import { Illumination } from './light'
+import { Library,disposeTree,vec,TAU,rect } from './art'
+import { Sky } from './sky'
+import { Landscape } from './terrain'
+import { StreamingScene } from './streaming'
+import { Pilot } from './pilot'
+import { clamp,type Vec } from '../core'
+import { sectors } from '../../worlds/climate'
+import type { Session,Cue } from '../../game/session'
 
 type Backend=WebGPURenderer
 export type Graphics='Low'|'Balanced'|'High'
@@ -76,7 +74,6 @@ export class Viewport{
  private tintRemaining=0
  private tintTarget=new T.Color()
  private stageRevision=-1
- private id=-1
  private quality=''
  private reset=true
  private fallTilt=0
@@ -122,7 +119,7 @@ export class Viewport{
  }
  load(g:Session){
   const r=g.route,cl=sectors[r.sector]
-  this.id=r.id;this.stageRevision=g.stageRevision;this.quality=this.options.quality
+  this.stageRevision=g.stageRevision;this.quality=this.options.quality
   this.resize()
   this.land?.dispose()
   disposeTree(this.stage,this.lib)

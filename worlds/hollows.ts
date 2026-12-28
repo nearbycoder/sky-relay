@@ -1,7 +1,7 @@
-import {addObservatory} from './observatories'
-import type {Progress} from '../game/state'
-import {type Vec,log} from '../engine/core'
-import type {Platform,Route} from './routes'
+import { addObservatory } from './observatories'
+import type { Progress } from '../game/state'
+import { type Vec } from '../engine/core'
+import type { Platform,Route } from './routes'
 
 export const relics=[
  ['Windthread','wind','Keep an extra 4% of momentum in the air.'],

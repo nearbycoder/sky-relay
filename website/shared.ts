@@ -1,12 +1,12 @@
 import {
- ArrowUpRight, ArrowRight, ArrowLeft,ArrowDown,ArrowUp,ArrowBigUp,ChevronLeft,ChevronRight,ChevronDown,ChevronsRight,ChevronsUp,ChevronsDown,
- Monitor,Menu,X,Play,Pause,Maximize,Minimize,Volume2,VolumeX,Music2,Settings,Mouse,MousePointer2,Keyboard,Gamepad2,Lightbulb,
- Zap,Waves,Box,Orbit,Sparkles,Star,Gem,Coins,Flame,Sun,Wind,Cloud,Globe2,Wrench,Compass,Map,MapPin,Flag,Goal,Timer,Clock3,
- Trophy,Medal,Lock,LockOpen,Check,CheckCheck,BookOpen,Info,TriangleAlert,HelpCircle,Upload,Download,Save,Copy,RefreshCw,
- Plus,Minus,RotateCcw,Undo2,Home,SquareArrowOutUpRight,FileText,SlidersHorizontal,Search,Trash2,Eye,EyeOff,Bot,Waypoints,Route,
- Footprints,FastForward,HandCoins,Gauge,PackagePlus,MemoryStick,Factory,Pickaxe,Layers,Rocket,CircuitBoard,Network,Workflow,
- Boxes,ChartNoAxesCombined,Cable,RadioTower,Target,Award,Milestone,Move3d,Construction,Scan,MountainSnow,Landmark,Palette,Infinity as Infinite,
- Radar,CalendarDays,MapPinned,Users,ArrowDownToLine,Shield,ScrollText,Expand,PencilLine,Settings2,MousePointerClick,Disc3,Send, type IconNode
+ArrowUpRight,ArrowRight,ArrowLeft,ArrowDown,ArrowUp,ArrowBigUp,ChevronLeft,ChevronRight,ChevronDown,ChevronsRight,ChevronsUp,ChevronsDown,
+Monitor,Menu,X,Play,Pause,Maximize,Minimize,Volume2,VolumeX,Music2,Settings,Mouse,MousePointer2,Keyboard,Gamepad2,Lightbulb,
+Zap,Waves,Box,Orbit,Sparkles,Star,Gem,Coins,Flame,Sun,Wind,Cloud,Globe2,Wrench,Compass,Map,MapPin,Flag,Goal,Timer,Clock3,
+Trophy,Medal,Lock,LockOpen,Check,CheckCheck,BookOpen,Info,TriangleAlert,HelpCircle,Upload,Download,Save,Copy,RefreshCw,
+Plus,Minus,RotateCcw,Undo2,Home,SquareArrowOutUpRight,FileText,SlidersHorizontal,Search,Trash2,Eye,EyeOff,Bot,Waypoints,Route,
+Footprints,FastForward,HandCoins,Gauge,PackagePlus,MemoryStick,Factory,Pickaxe,Layers,Rocket,CircuitBoard,Network,Workflow,
+Boxes,ChartNoAxesCombined,Cable,RadioTower,Target,Award,Milestone,Move3d,Construction,Scan,MountainSnow,Landmark,Palette,Infinity as Infinite,
+Radar,CalendarDays,MapPinned,Users,ArrowDownToLine,Shield,ScrollText,Expand,PencilLine,Settings2,MousePointerClick,Disc3,Send,type IconNode
 } from 'lucide'
 const icons:Record<string,IconNode>={
  ArrowUpRight,ArrowRight,ArrowLeft,ArrowDown,ArrowUp,ArrowBigUp,ChevronLeft,ChevronRight,ChevronDown,ChevronsRight,ChevronsUp,ChevronsDown,
@@ -20,7 +20,7 @@ const icons:Record<string,IconNode>={
 }
 const svgCache:Record<string,string>={}
 export function icon(name:string,size=20,extra=''){
- const key=name.replace(/(^|-)([a-z0-9])/g,(_,a,b)=>b.toUpperCase())
+ const key=name.replace(/(^|-)([a-z0-9])/g,(_,_a,b)=>b.toUpperCase())
  const node=icons[key]??icons.Sparkles
  const body=svgCache[key]??=node.map(([tag,a])=>'<'+tag+' '+Object.entries(a).map(([k,v])=>k+'="'+v+'"').join(' ')+'/>').join('')
  return `<svg aria-hidden="true" class="ic ${extra}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${body}</svg>`

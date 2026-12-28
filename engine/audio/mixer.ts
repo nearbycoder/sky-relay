@@ -1,5 +1,5 @@
-import type {Cue} from '../../game/session'
-import type {Options} from '../input'
+import type { Cue } from '../../game/session';
+import type { Options } from '../input';
 // Original Sound masters. Each loop uses a second player for a short crossfade.
 type Layer={players:HTMLAudioElement[];index:number;amount:number;fade:number}
 export class Mixer{

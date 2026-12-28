@@ -1,8 +1,8 @@
 import * as T from 'three'
-import {Sightline} from './sight'
+import { Sightline } from './sight'
 import { SurfaceLibrary,enamel,translucent } from './light'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import {type Vec,random} from '../core'
+import { type Vec,random } from '../core'
 
 export const TAU=Math.PI*2
 export type RGB=number|string|T.Color

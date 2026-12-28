@@ -1,25 +1,25 @@
-import {enhanceChoices,dismissChoice} from '../../website/choices'
-import {markFocus,restoreFocus,legend} from './navigation'
-import {xbox} from './button'
-import {Network} from './network'
-import {preview} from '../economy/preview'
-import {Workshop} from './workshop'
-import {Atlas} from './atlas'
-import {LibraryScreens} from './library'
-import {Settings} from './settings'
-import type {SaveStore} from '../saves/storage'
-import {competitive,modeHint} from '../modes'
-import {btn,cost,empty} from "./widgets"
-import {icon,asset,site,$,$$,escapeText} from '../../website/shared'
-import {format,fmtTime,quantity,log,ZERO} from '../../engine/core'
-import {type Options,pretty,type Action} from '../../engine/input'
-import {type Progress,resources,level,population} from '../state'
-import {type Session} from '../session'
-import {rank,skills,skillCost,lockReason,branches,type Skill,type Branch} from '../economy/upgrades'
-import {couriers,capacity,allowed,deployCost,compute,performanceFor} from '../automation/network'
-import {sectors} from '../../worlds/climate'
-import {getRoute} from '../../worlds/routes'
-import {type Hud,control,key,round,tokens,currency} from './hud'
+import { enhanceChoices,dismissChoice } from '../../website/choices'
+import { markFocus,restoreFocus,legend } from './navigation'
+import { xbox } from './button'
+import { Network } from './network'
+import { preview } from '../economy/preview'
+import { Workshop } from './workshop'
+import { Atlas } from './atlas'
+import { LibraryScreens } from './library'
+import { Settings } from './settings'
+import type { SaveStore } from '../saves/storage'
+import { competitive } from '../modes'
+import { btn,cost,empty } from "./widgets"
+import { icon,asset,site,$,$$,escapeText } from '../../website/shared'
+import { format,fmtTime,log } from '../../engine/core'
+import { type Options,type Action } from '../../engine/input'
+import { resources,population } from '../state'
+import { type Session } from '../session'
+import { rank,skills,skillCost,lockReason,branches,type Branch } from '../economy/upgrades'
+import { couriers,capacity,allowed,deployCost,performanceFor } from '../automation/network'
+import { sectors } from '../../worlds/climate'
+import { getRoute } from '../../worlds/routes'
+import { type Hud,control,round,tokens,currency } from './hud'
 
 export class Panels{
  element=$('#screen')
@@ -59,7 +59,7 @@ export class Panels{
  }
  header(title:string,symbol:string,eyebrow:string,closable=true){
    return `<div class="panelhead"><div class="row"><div class="badge">${icon(symbol,24)}</div><div><span class="label">${eyebrow}</span><h2>${title}</h2></div></div>
-   <div class="row"><div class="balance">${tokens(this.g.core,this.g.state,this.opts)}</div>${closable?round('close','Close','x'):''}</div></div>`
+   <div class="row"><div class="balance">${tokens(this.g.state,this.opts)}</div>${closable?round('close','Close','x'):''}</div></div>`
  }
  draw(keep=false){
    dismissChoice()
@@ -105,7 +105,7 @@ export class Panels{
   <div class="summary"><div><small>Run time</small><b>${fmtTime(newTime)}</b></div><div><small>Best time</small><b>${fmtTime(l.best.seconds)}</b></div><div><small>Collected</small><b>${data.run.charges} / ${r.pickups.length}</b></div></div>
   ${gains?`<div class="gains">${icon('trending-up',18)} ${gains}</div>`:''}
   <div class="result-copy"><p>${goal}</p></div>
-  ${first?`<div class="row purchases">${quick('buy:double',!!rank(s,'double'),'chevrons-up','Double jump',log(24))}${quick('deploy',population(s)>0,'bot','Runner',deployCost(g.core,s,0))}</div>`:
+  ${first?`<div class="row purchases">${quick('buy:double',!!rank(s,'double'),'chevrons-up','Double jump',log(24))}${quick('deploy',population(s)>0,'bot','Runner',deployCost(s,0))}</div>`:
   `<div class="row purchases">${btn('upgrades','Upgrades','ghost',false,'chevrons-up')}${btn('couriers','Couriers','ghost',false,'bot')}</div>`}
   <div class="result-foot">${btn('restart',preview?'Try shortcut':'Run again','',false,'rotate-ccw')}${btn('map','Route map','ghost',false,'map')}</div>`
  }
@@ -128,7 +128,7 @@ export class Panels{
    const g=this.g,s=g.state,l=s.lines[this.selected],u=couriers[this.type],o=this.opts
    const header=this.header('Couriers','bot',population(s)+' / '+capacity(s)+' deployed')
    if(!l)return header+empty('route','Record a run first','Reach the glowing ring to save your path. Then you can deploy a courier.')
-   const price=deployCost(g.core,s,this.type,this.buyCount)
+   const price=deployCost(s,this.type,this.buyCount)
    const perf=performanceFor(g.core,s,this.selected,l,this.type)
    const attach=allowed(s,l,this.type)
    const full=population(s)+this.buyCount>capacity(s)
@@ -160,7 +160,7 @@ export class Panels{
    }
  }
  menu(){
-  const s=this.g.state,o=this.opts
+  const s=this.g.state
   const heading=competitive(s)&&s.startedAt&&!s.done?'Dispatch live':'Flight deck'
   const items=[
     ['map','Skyways','map'],['upgrades','Upgrades','chevrons-up'],['couriers','Couriers','bot'],['build','Build','construction'],['network','Network','network'],['journal','Logbook','book-open'],['modes','Play mode','gamepad-2'],['saves','Saves','save'],['settings','Settings','settings'],['controls','How to play','help-circle']
@@ -173,7 +173,7 @@ export class Panels{
    </div>`
  }
  controls(){
-   const s=this.g.state,o=this.opts
+   const o=this.opts
    return `<div class="scroll flight-guide">
      <div class="manual-intro"><span class="label">Pilot guide</span><h2>Follow the light</h2><p>Mica is carrying the first parcel since the flood. The old skyway wakes up wherever you go.</p></div>
      <div class="line"><h3>Jump the gaps</h3><p><span class="keys-only">Move with ${control(o,'forward')} ${control(o,'left')} ${control(o,'back')} ${control(o,'right')}. Hold ${control(o,'jump')} for a full jump. Drag to look, right-click to dash and scroll to zoom. Press ${control(o,'recenter')} to center the camera or ${control(o,'restart')} to return to your station.</span><span class="pad-help guide-pad">Use ${xbox('LS')} to move and ${xbox('RS')} to look. Hold ${xbox('A')} for a full jump, click the left stick to center the camera, and press ${xbox('Left')} to retry.</span><span class="touch-only">Slide the left stick to move. Drag across open sky to look or pinch to zoom. Hold the gold arrow for a full jump. Use the circular arrow to retry a run.</span></p></div>

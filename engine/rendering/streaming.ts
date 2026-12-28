@@ -1,19 +1,19 @@
 import * as T from 'three'
-import {Library, Batch,disposeTree,vec,disc,solid,pebble,shape,rect,TAU} from './art'
-import {type Vec,random,STEP} from '../core'
-import {getRoute,fillTiles,ENDLESS,DAILY} from '../../worlds/routes'
-import {orbitCost} from '../../game/modes'
-import type {Span} from '../../worlds/stream'
-import type {Session} from '../../game/session'
-import {sectors} from '../../worlds/climate'
-import {Course} from './level'
-import {District} from './district'
-import {Fleet} from './pilot'
-import {lane} from '../../worlds/topology'
+import { Library,Batch,disposeTree,disc,pebble,rect,TAU } from './art'
+import { random } from '../core'
+import { getRoute,fillTiles,ENDLESS,DAILY } from '../../worlds/routes'
+import { orbitCost } from '../../game/modes'
+import type { Span } from '../../worlds/stream'
+import type { Session } from '../../game/session'
+import { sectors } from '../../worlds/climate'
+import { Course } from './level'
+import { District } from './district'
+import { Fleet } from './pilot'
+import { lane } from '../../worlds/topology'
 
 function distant(root:T.Group,lib:Library,a:Span){
  const batch=new Batch(lib)
- const r=a.r,cl=sectors[r.sector]
+ const r=a.r
  for(let i=1;i<r.finish;i++){
    const b=r.blocks[i],[w,d]=b.size
    batch.put(b.kind==='field'?'pad_far':'deck_far',...b.at,w,3.3,d,0xffffff,0,0,0,true,false)
@@ -142,7 +142,7 @@ export class StreamingScene{
      this.chunks.set(span.id,new Chunk(this.stage,this.lib,span))
    }
    const a=this.horizon
-   fillTiles(a.r,a.tiles,g.time,STEP,false,a.offset)
+   fillTiles(a.r,a.tiles,g.time,false,a.offset)
  }
  tick(g:Session,t:number,dt:number,cam:T.Camera,show:boolean,free:boolean){
    if(this.rev!==g.stream.revision){

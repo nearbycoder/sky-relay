@@ -1,7 +1,7 @@
-import { $, icon } from '../../website/shared'
-import {rank} from '../economy/upgrades'
-import type {Progress} from '../state'
-import type {Action,Options} from '../../engine/input'
+import { $,icon } from '../../website/shared'
+import { rank } from '../economy/upgrades'
+import type { Progress } from '../state'
+import type { Action,Options } from '../../engine/input'
 
 // Keep these DOM nodes outside the replaceable HUD. Pointer capture survives
 // switching districts, spending Energy and receiving an automatic payout.

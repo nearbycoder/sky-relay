@@ -1,10 +1,10 @@
-import {bindings,defaults,pretty,type Options,type Action} from '../../engine/input'
-import {localGet,localSet} from '../saves/storage'
-import {icon,escapeText} from '../../website/shared'
-import {btn,notice,tabs,opt,fact} from './widgets'
-import {key,controllerMap} from './button'
-import type {Viewport} from '../../engine/rendering/renderer'
-import {clamp} from '../../engine/core'
+import { defaults,pretty,type Options,type Action } from '../../engine/input'
+import { localGet,localSet } from '../saves/storage'
+import { icon } from '../../website/shared'
+import { btn,notice,tabs,opt,fact } from './widgets'
+import { key,controllerMap } from './button'
+import type { Viewport } from '../../engine/rendering/renderer'
+import { clamp } from '../../engine/core'
 export const optionLists={quality:['Low','Balanced','High'],backend:['Auto','WebGPU','WebGL 2'],notation:['Compact','Scientific','Engineering']}
 export const limits={fov:[46,85,1],distance:[5,13,0.1],cap:[0,35,1],music:[0,1,0.01],effects:[0,1,0.01],look:[0.2,2.8,0.01],padLook:[0.3,2.5,0.05],deadZone:[0.03,0.4,0.01],touchSize:[0.80,1.2,0.05]}
 export function setOption(o:Options,k:string,value:unknown){

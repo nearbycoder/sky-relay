@@ -1,7 +1,7 @@
-import {type Core,clamp,dist,log,type Vec} from '../../engine/core'
-import {type Line,type Order,type Progress,type Recording} from '../state'
-import {getRoute} from '../../worlds/routes'
-import {rank} from '../economy/upgrades'
+import { type Core } from '../../engine/core'
+import { type Line,type Order,type Progress } from '../state'
+import { getRoute } from '../../worlds/routes'
+import { rank } from '../economy/upgrades'
 
 // Route commands are attached to trace sample indices. Work from the original
 // path each time so editing a command cannot introduce cumulative timing errors.

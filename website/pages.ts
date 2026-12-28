@@ -1,4 +1,4 @@
-import {github} from './shared'
+import { github } from './shared'
 const link=(file:string,title:string)=>`<a href="${github}/blob/main/${file}">${title}</a>`
 export const pages:Record<string,[string,string]>={
  scores:['Share a run',`<p>Choose Daily Network, Optimization, Speedrun or Minimalist from the game’s Modes menu. Complete the objective, then choose “Submit score” on the results screen.</p>

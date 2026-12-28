@@ -1,15 +1,14 @@
-import {icon,asset,escapeText} from '../../website/shared'
-import {getRoute} from '../../worlds/routes'
-import {type Session} from '../session'
-import {type Options} from '../../engine/input'
-import {format,fmtTime,ZERO,quantity,log} from '../../engine/core'
-import {population,resources,type Progress,type Line} from '../state'
-import {type Branch,rank,boost} from '../economy/upgrades'
-import {performanceFor,couriers,capacity,compute,allowed,deployCost} from '../automation/network'
-import {component} from '../infrastructure'
-import {activeLines} from '../progression'
-import {btn,stats,fact,notice,empty,opt,tabs,cost} from './widgets'
-import {currency} from './hud'
+import { icon } from '../../website/shared'
+import { getRoute } from '../../worlds/routes'
+import { type Session } from '../session'
+import { type Options } from '../../engine/input'
+import { format,fmtTime,ZERO,log } from '../../engine/core'
+import { population,resources } from '../state'
+import { rank,boost } from '../economy/upgrades'
+import { performanceFor,couriers,capacity,allowed,deployCost } from '../automation/network'
+import { activeLines } from '../progression'
+import { btn,stats,fact,notice,empty,opt,tabs } from './widgets'
+import { currency } from './hud'
 
 export class Network{
  tab='Lines';sort='Output'
@@ -45,7 +44,7 @@ export class Network{
     const cycle=count?period/count:0
     const perBot=count?current-log(count):ZERO
     const efficiency=Math.round(r.par/l.best.seconds*100)
-    const payback=type<0||r.resource!==0||perBot<=ZERO/2?'—':format(deployCost(c,s,type)-perBot,o.notation,1)+' s'
+    const payback=type<0||r.resource!==0||perBot<=ZERO/2?'—':format(deployCost(s,type)-perBot,o.notation,1)+' s'
     return {id,l,r,count,current,cycle,perBot,efficiency,payback}
    }
    const rows=all.map(statsFor)

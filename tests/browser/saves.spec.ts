@@ -1,4 +1,4 @@
-import {test,expect,type Page} from '@playwright/test'
+import { test,expect,type Page } from '@playwright/test'
 
 async function launch(p:Page){
  await p.goto('/play/')
@@ -105,10 +105,11 @@ test('interrupted writes, corrupted snapshots and offline time recover on the ne
     }
    })
    const recovered=await new SaveStore(g.core,()=>{}).init()
-   return {skill:restored.state.skills.sprint,paid:recovered.offline.paid,gained:recovered.state.balances[0]>before,recovered:recovered.recovered}
+   return {skill:restored.state.skills.sprint,paid:recovered.offline.paid,elapsed:(Date.now()-backed.saved)/1000,gained:recovered.state.balances[0]>before,recovered:recovered.recovered}
  })
  expect(report.skill).toBe(1)
- expect(report.paid).toBeCloseTo(3600,0)
+ // Indexing and reading the backup can take several seconds under software WebGL.
+ expect(report.paid).toBeGreaterThanOrEqual(3600)
+ expect(report.paid).toBeLessThanOrEqual(report.elapsed)
  expect(report.gained&&report.recovered).toBe(true)
 })
-

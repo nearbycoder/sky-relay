@@ -14,19 +14,30 @@
     "test:blood": "bash tools/core.sh test",
     "test": "tsx --test tests/*.test.ts",
     "test:browser": "playwright test",
-    "materials": "node tools/materials.mjs"
+    "materials": "node tools/materials.mjs",
+    "test:extended": "PHASES=10 DAYS=366 npm test",
+    "test:release": "node tools/smoke.mjs",
+    "test:sightlines": "node tools/sightlines.mjs",
+    "test:crossings": "node tools/crossings.mjs",
+    "benchmark": "node tools/benchmark.mjs",
+    "format": "prettier --write .",
+    "check:format": "prettier --check .",
+    "bootstrap": "bash tools/bootstrap.sh",
+    "stills": "bash tools/models.sh stills",
+    "film": "bash tools/film.sh",
+    "gallery": "node tools/gallery.mjs",
+    "capture": "node tools/capture.mjs",
+    "trailer": "node tools/edit.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "6.0.1",
     "@fontsource-variable/plus-jakarta-sans": "6.0.1",
-    "@fontsource/barlow": "6.0.1",
     "@fontsource/barlow-condensed": "6.0.1",
     "lucide": "1.96.0",
     "three": "0.188.0"
   },
   "devDependencies": {
     "@gltf-transform/core": "4.5.1",
-    "@gltf-transform/functions": "4.5.1",
     "@playwright/test": "1.66.1",
     "@types/node": "24.19.5",
     "@types/three": "0.188.0",
@@ -36,5 +47,14 @@
     "tsx": "4.23.16",
     "typescript": "6.0.3",
     "vite": "8.4.6"
+  },
+  "description": "A continuous 3D platformer and courier automation game powered by Blood, WebAssembly and Bloodshot.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nearbycoder/sky-relay.git"
+  },
+  "homepage": "https://nearbycoder.github.io/sky-relay/",
+  "engines": {
+    "node": ">=24.0.0"
   }
 }

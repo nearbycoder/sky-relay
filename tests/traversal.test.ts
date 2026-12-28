@@ -1,11 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {core} from './harness'
-import {decode,encode} from '../game/saves/codec'
-import {Session,idle} from '../game/session'
-import {newGame} from '../game/state'
-import {go,suit,waypoints} from './pilot'
-import type {Core} from '../engine/core'
+import { core } from './harness'
+import { decode,encode } from '../game/saves/codec'
+import { Session,idle } from '../game/session'
+import { newGame } from '../game/state'
+import { go,suit,waypoints } from './pilot'
+import type { Core } from '../engine/core'
 
 function start(c:Core,id:number,skills=suit(id)){
  const s=newGame()

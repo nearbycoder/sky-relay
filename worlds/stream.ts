@@ -1,8 +1,8 @@
-import {STEP,type Core,type Vec,type View,dist} from '../engine/core'
-import {type Progress} from '../game/state'
-import {routeFor} from '../game/infrastructure'
-import {fillTiles,getRoute,ENDLESS,DAILY,type Route} from './routes'
-import {adjacent,paths,junction,twin,lane} from './topology'
+import { type Core,type Vec,type View,dist } from '../engine/core'
+import { type Progress } from '../game/state'
+import { routeFor } from '../game/infrastructure'
+import { fillTiles,getRoute,ENDLESS,DAILY,type Route } from './routes'
+import { adjacent,paths,junction,twin } from './topology'
 
 export interface Span{
  id:number;r:Route;offset:Vec;first:number;tiles:View;row:number;primary:boolean
@@ -69,7 +69,7 @@ export class WorldStream{
  }
  tick(t:number,switched:boolean,zero=false){
    for(const a of this.spans){
-     fillTiles(a.r,a.tiles,t,STEP,a===this.current&&switched,a.offset)
+     fillTiles(a.r,a.tiles,t,a===this.current&&switched,a.offset)
      // Only one copy of a shared landing participates in collision.
      if(!a.primary||a.row>0)a.tiles[11]=0
      if(!a.primary||a.row<0)a.tiles[a.r.finish*12+11]=0

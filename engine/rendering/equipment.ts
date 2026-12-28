@@ -1,8 +1,8 @@
 import * as T from 'three'
-import {Library, Batch, radial, billboard, shape, disc, shaft, pebble, rect, TAU, vec} from './art'
-import type {Session} from '../../game/session'
-import type {Route} from '../../worlds/routes'
-import type {Vec} from '../core'
+import { Library,Batch,radial,billboard,shape,disc,shaft,pebble,rect,TAU,vec } from './art'
+import type { Session } from '../../game/session'
+import type { Route } from '../../worlds/routes'
+import type { Vec } from '../core'
 
 // Physical attachments share mesh buffers with the environment kit. Movement
 // surfaces and anchor positions come from the same recipe as the Blood tiles.
@@ -30,7 +30,7 @@ export class Equipment {
    const relic=this.relic=new T.Group()
    parent.add(relic);relic.position.fromArray(nook.at)
    lib.model(relic,'terminal',[sign*1.86,0,-0.53],[0.76,0.76,0.76])
-   const disk=lib.model(relic,'gate',[0,1.98,0],[1.21,1.21,1.21])
+   lib.model(relic,'gate',[0,1.98,0],[1.21,1.21,1.21])
    shape(relic,pebble,lit,0,1.98,0).scale.set(0.26,0.45,0.26)
    billboard(relic,radial('#ec7bff',0.14),0,1.91,0,3.43,3.49,0.94,true)
    const rock=[0x405677,0x744348,0x2c6056,0x403553,0x634773,0x273660,0x705056,0x281c46][r.sector]
@@ -97,9 +97,9 @@ export class Equipment {
   for(const at of r.anchors){
     const anchor=new T.Group()
     anchor.position.fromArray(at);parent.add(anchor);this.anchors.push(anchor)
-    const base=lib.model(anchor,'gate',[0,0,0],[1.64,1.64,1.64])
+    lib.model(anchor,'gate',[0,0,0],[1.64,1.64,1.64])
     shape(anchor,pebble,bright).scale.set(0.24,0.43,0.26)
-    const loop=shape(anchor,new T.TorusGeometry(0.94,0.032,6,36),white)
+    shape(anchor,new T.TorusGeometry(0.94,0.032,6,36),white)
     billboard(anchor,halo,0,0,0,3.5,3.5,0.89,true)
     lib.model(anchor,'pad',[0,1.05,0],[1.11,1.2,1.11])
   }
@@ -110,7 +110,7 @@ export class Equipment {
       for(const [px,py,pz] of [item.at,goal]){
        const wheel=lib.model(parent,'gate',[px,py+1.35,pz],[2.68,2.68,2.68])
        this.rotors.push(wheel)
-       const core=shape(parent,new T.CircleGeometry(1.07,32),new T.MeshBasicMaterial({color:0xba4cff,side:T.DoubleSide,opacity:0.42,transparent:true,depthWrite:false}),px,py+1.34,pz)
+       shape(parent,new T.CircleGeometry(1.07,32),new T.MeshBasicMaterial({color:0xba4cff,side:T.DoubleSide,opacity:0.42,transparent:true,depthWrite:false}),px,py+1.34,pz)
        this.pulsing.push(shape(parent,new T.TorusGeometry(1.05,0.068,6,42),lit,px,py+1.34,pz))
       }
     }else if(item.key==='gravity'){

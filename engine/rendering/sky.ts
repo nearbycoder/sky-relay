@@ -1,7 +1,7 @@
 import * as T from 'three'
-import {random,type Vec} from '../core'
-import {stamp,radial,billboard,shape,vec,TAU,unitPanel} from './art'
-import {type Climate} from '../../worlds/climate'
+import { random } from '../core'
+import { stamp,radial,billboard,shape,TAU } from './art'
+import { type Climate } from '../../worlds/climate'
 
 function cloud(seed:number){
  const rng=random(seed)

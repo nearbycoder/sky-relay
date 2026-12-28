@@ -1,7 +1,7 @@
-import {icon,escapeText} from '../../website/shared'
-import {format} from '../../engine/core'
-import {type Options} from '../../engine/input'
-import {currency} from './hud'
+import { icon,escapeText } from '../../website/shared'
+import { format } from '../../engine/core'
+import { type Options } from '../../engine/input'
+import { currency } from './hud'
 export function btn(act:string,label:string,style='ghost',disabled=false,ic=''){
  return `<button class="action ${style}" data-act="${act}" ${disabled?'disabled':''}>${ic?icon(ic,18):''}${label}</button>`
 }

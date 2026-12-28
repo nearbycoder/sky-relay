@@ -1,5 +1,5 @@
-import {clamp} from './core'
-import type {Action} from './input'
+import { clamp } from './core'
+import type { Action } from './input'
 
 // W3C standard gamepad order, with Xbox labels. A radial dead zone avoids
 // sudden jumps from rest and preserves slow diagonal movement on both sticks.

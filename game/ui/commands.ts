@@ -1,18 +1,18 @@
-import {blueprint,install} from '../infrastructure'
-import {format,ZERO} from '../../engine/core'
-import {resources} from '../state'
-import {type Action,type Controls} from '../../engine/input'
-import type {Panels} from './panels'
-import {type Progress,type Mode} from '../state'
-import {type Confirmation} from './library'
-import {encode,decode} from '../saves/codec'
-import {upload,download} from '../saves/storage'
-import {catchUp,type OfflineReport} from '../saves/offline'
-import {startMode,modes,parseChallenge,challengeCode} from '../modes'
-import {ascend,ascension,openSector,rekindle,openRoute} from '../progression'
-import {getRoute} from '../../worlds/routes'
-import {saveOptions} from './settings'
-import {bindings} from '../../engine/input'
+import { blueprint,install } from '../infrastructure'
+import { format } from '../../engine/core'
+import { resources } from '../state'
+import { type Action,type Controls } from '../../engine/input'
+import type { Panels } from './panels'
+import { type Progress,type Mode } from '../state'
+import { type Confirmation } from './library'
+import { encode,decode } from '../saves/codec'
+import { upload,download } from '../saves/storage'
+import { catchUp,type OfflineReport } from '../saves/offline'
+import { startMode,modes,parseChallenge,challengeCode } from '../modes'
+import { ascend,ascension,openSector,rekindle } from '../progression'
+import { getRoute } from '../../worlds/routes'
+import { saveOptions } from './settings'
+import { bindings } from '../../engine/input'
 
 export class Commands{
  busy=false
@@ -137,7 +137,7 @@ export class Commands{
   if(a==='sector'){p.atlas.select(+k);p.draw();return}
   if(a==='destination'){p.atlas.destination=+k;p.draw(true);return}
   if(a==='restore'){
-    if(openSector(g.core,s,+k)){
+    if(openSector(s,+k)){
      g.refresh();g.extend();this.toast('Crossing online')
      void store.save(s)
     }

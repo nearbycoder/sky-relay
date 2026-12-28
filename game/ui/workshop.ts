@@ -1,17 +1,17 @@
-import {icon,asset,escapeText,$,$$} from '../../website/shared'
-import {getRoute} from '../../worlds/routes'
-import {sectors} from '../../worlds/climate'
-import {type Session} from '../session'
-import {type Progress,type Build,type Line,type Order,resources,population} from '../state'
-import {type Hud,currency,round} from './hud'
-import {btn,notice,fact,stats,opt,tabs,cost} from './widgets'
-import {type Options} from '../../engine/input'
-import {Planner} from '../../engine/rendering/planner'
-import {quantity,log,ZERO,format,fmtTime,dist,clamp,type Vec} from '../../engine/core'
-import {capacity,compute,couriers,performanceFor,allowed} from '../automation/network'
-import {orderAt,nudge,branch,schedule,stations} from '../automation/editor'
-import {baysNeeded,buildLimit,allowedSite,changeBuild,siteFor,construct,components,component,grades,quote,blueprint,install} from '../infrastructure'
-import {rank,unlockedWorlds} from '../economy/upgrades'
+import { icon,asset,$ } from '../../website/shared'
+import { getRoute } from '../../worlds/routes'
+import { sectors } from '../../worlds/climate'
+import { type Session } from '../session'
+import { type Progress,type Line,type Order,resources } from '../state'
+import { type Hud,round } from './hud'
+import { btn,notice,fact,stats,opt,tabs,cost } from './widgets'
+import { type Options } from '../../engine/input'
+import { Planner } from '../../engine/rendering/planner'
+import { log,ZERO,format,dist,clamp } from '../../engine/core'
+import { compute,couriers,performanceFor } from '../automation/network'
+import { orderAt,nudge,branch,schedule,stations } from '../automation/editor'
+import { baysNeeded,buildLimit,allowedSite,changeBuild,construct,components,component,grades,quote } from '../infrastructure'
+import { rank,unlockedWorlds } from '../economy/upgrades'
 
 export class Workshop{
  plan:Planner
@@ -91,13 +91,13 @@ export class Workshop{
    return s.mode==='Sandbox'||s.lines[this.id]||rank(s,'farbuild')>0||dist(this.g.position,this.g.route.blocks[this.focus].at)<10
  }
  content(){
-   const g=this.g,s=this.state,l=this.lane,build=this.build
-   const r=getRoute(this.id),planner=this.plan
+   const l=this.lane,build=this.build
+   const r=getRoute(this.id)
    this.plan.preview(this.draft,this.id,l,this.focus,this.points,build?this.type:'',this.crew)
    const points=this.plan.points
    const name=build?'Build':'Edit path'
    const index=this.focus
-   const markers=points.map((pos,i)=>{
+   const markers=points.map((_pos,i)=>{
      const assigned=build?this.current.some(b=>b.socket===i):l!.orders.some(o=>o.at===this.points[i])
      return `<button class="${i===index?'here':''} ${assigned?'assigned':''}" aria-label="${build?'Site':'Waypoint'} ${i+1}" data-act="point:${i}">${i+1}</button>`
    }).join('')
@@ -112,7 +112,7 @@ export class Workshop{
  }
  private routeEditor(){
   const l=this.lane!,s=this.draft,g=this.g,c=g.core,id=this.id,o=this.o
-  const r=getRoute(id),current=this.state.lines[id],before=g.production.byLine[id],after=compute(c,s)
+  const r=getRoute(id),before=g.production.byLine[id],after=compute(c,s)
   const simulated=after.byLine[id]
   const flight=schedule(s,l)
   const field=this.points[this.focus],order=l.orders.find(o=>o.at===field)
@@ -121,7 +121,7 @@ export class Workshop{
   const t=l.best.path[field*5]
   const effect=before>ZERO/2&&simulated>ZERO/2?(10**(simulated-before)-1)*100:0
   const comparison=stats([['Current',format(before,o.notation)+'/s'],['Preview',format(simulated,o.notation)+'/s'],['Change',(effect>0?'+':'')+effect.toFixed(1)+'%']])
-  const orderList=l.orders.map((cmd,j)=>`<button class="entry" data-act="point:${this.points.indexOf(cmd.at)}">${icon('flag',14)}${l.best.path[cmd.at*5].toFixed(2)} s · ${cmd.command} ×${cmd.value}</button>`).join('')
+  const orderList=l.orders.map(cmd=>`<button class="entry" data-act="point:${this.points.indexOf(cmd.at)}">${icon('flag',14)}${l.best.path[cmd.at*5].toFixed(2)} s · ${cmd.command} ×${cmd.value}</button>`).join('')
   if(this.tab==='Crew'){
    return comparison+`<div class="inspect-crew"><select data-bench="crew" aria-label="Isolate courier">${opt(-1,'All models',this.crew===-1)+couriers.map((u,i)=>opt(i,u.name+' × '+l.fleet[i],this.crew===i)).join('')}</select>
     <div class="row"><img src="${asset('art/unit-'+(type+2)+'.webp')}" alt=""><div><h3>${couriers[type].name}</h3><p>${couriers[type].tag}</p></div></div>
@@ -153,7 +153,7 @@ export class Workshop{
    </div>`
  }
  private construction(){
-   const key=this.type,s=this.state,o=this.o,r=this.g.route,item=component(key)!
+   const key=this.type,s=this.state,o=this.o,item=component(key)!
    if(this.tab==='Blueprint')return `<h3>Share the layout</h3><p>Export the installed items and grades, or combine them with a saved design. Each structure uses the same site number in its new location. You’ll see a quote before you pay.</p>
     <div class="row wrap">${btn('saveLayout','Export','sm ghost',!this.current.length,'download')+btn('readLayout','Import','sm',false,'upload')}</div>`
    if(this.tab==='Installed'){

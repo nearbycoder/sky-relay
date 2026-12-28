@@ -1,7 +1,7 @@
 import * as T from 'three'
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
-import {couriers} from '../game/automation/network'
-import {asset,$} from './shared'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { couriers } from '../game/automation/network'
+import { asset,$ } from './shared'
 export async function mount(node:HTMLElement){
  const holder=$<HTMLImageElement>('img',node)
  const {scene:library}=await new GLTFLoader().loadAsync(asset('models/relay.glb'))

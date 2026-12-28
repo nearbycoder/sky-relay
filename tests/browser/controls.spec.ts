@@ -1,4 +1,4 @@
-import {test,expect,type Page} from '@playwright/test'
+import { test,expect,type Page } from '@playwright/test';
 type Pad={index:number;connected:boolean;axes:number[];buttons:{value:number;pressed:boolean}[]}
 declare global {interface Window{testPad:Pad;autoJump:boolean}}
 async function load(p:Page){
@@ -14,6 +14,9 @@ async function load(p:Page){
        window.autoJump=false;pad.axes[1]=0;pad.buttons[0].pressed=false
      }else{
        pad.axes[1]=-1
+       // Release A on descent. A slow frame can land beyond the next
+       // takeoff point, where holding it would miss the fresh press.
+       if(!tile&&g.p[4]<0)pad.buttons[0].pressed=false
        if(tile>0)pad.buttons[0].pressed=tile<5&&g.p[2]<[-99,-3.45,-9.4,-16.15,-22.66][tile]
      }
    }
@@ -111,12 +114,14 @@ test('Xbox sticks respect drift, adjust settings and unlock all traversal comman
  await tap(p,13)
  const quality=p.getByRole('combobox',{name:'Graphics'})
  await expect(quality).toBeFocused()
+ const initial=await quality.innerText()
+ const next=initial==='Low'?'Balanced':'Low'
  await tap(p,0)
  await expect(p.getByRole('listbox')).toBeVisible()
  await tap(p,13);await tap(p,1)
- await expect(quality).toHaveText('Balanced')
- await tap(p,0);await tap(p,12);await tap(p,0)
- await expect(quality).toHaveText('Low')
+ await expect(quality).toHaveText(initial)
+ await tap(p,0);await tap(p,initial==='Low'?13:12);await tap(p,0)
+ await expect(quality).toHaveText(next)
  for(let i=0;i<4;i++)await tap(p,5)
  await expect(p.locator('.tabrow .active')).toHaveText('Gamepad')
  await tap(p,13)

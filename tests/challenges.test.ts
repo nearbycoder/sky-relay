@@ -1,13 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {core,game,runOpening} from './harness'
-import {go} from './pilot'
-import {Session} from '../game/session'
-import {startMode,finishMode} from '../game/modes'
-import {getRoute,ENDLESS} from '../worlds/routes'
-import {ascend} from '../game/progression'
-import {baysNeeded,construct,changeBuild,capacity} from '../game/infrastructure'
-import {encode,decode} from '../game/saves/codec'
+import { core,game,runOpening } from './harness'
+import { go } from './pilot'
+import { Session } from '../game/session'
+import { startMode,finishMode } from '../game/modes'
+import { getRoute,ENDLESS } from '../worlds/routes'
+import { ascend } from '../game/progression'
+import { baysNeeded,construct,changeBuild,capacity } from '../game/infrastructure'
+import { encode,decode } from '../game/saves/codec'
 
 test('daily tours can be recorded and meet the throughput target with the supplied fleet',async()=>{
  const c=await core()

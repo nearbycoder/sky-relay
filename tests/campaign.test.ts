@@ -1,13 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {game,runOpening} from './harness'
-import {go,suit} from './pilot'
-import {population} from '../game/state'
-import {decode,encode} from '../game/saves/codec'
-import {ENDLESS} from '../worlds/routes'
-import {junction} from '../worlds/topology'
-import {ascension} from '../game/progression'
-import type {Session} from '../game/session'
+import { game,runOpening } from './harness'
+import { go,suit } from './pilot'
+import { population } from '../game/state'
+import { decode,encode } from '../game/saves/codec'
+import { ENDLESS } from '../worlds/routes'
+import { junction } from '../worlds/topology'
+import { ascension } from '../game/progression'
+import type { Session } from '../game/session'
 
 // Purchases can fail for insufficient funds. Retrying after each delivery
 // models a simple player strategy without granting funds or skipping time.

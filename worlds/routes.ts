@@ -1,7 +1,7 @@
-import {Core,dist,random,type Vec,type View} from '../engine/core'
-import {hollow} from './hollows'
-import {connect,lane} from './topology'
-import {books,currencies,payouts} from './itineraries'
+import { Core,dist,random,type Vec,type View } from '../engine/core'
+import { hollow } from './hollows'
+import { connect,lane } from './topology'
+import { books,currencies,payouts } from './itineraries'
 export type Kind='start'|'deck'|'finish'|'lift'|'belt'|'boost'|'secret'|'wall'|'rail'|'field'|'phase'|'plate'|'build'
 export interface Platform {at:Vec; size:[number,number]; kind:Kind; drift?:Vec;period?:number;force?:[number,number]; hazard?:boolean; tag?:string; target?:number}
 export interface Route {
@@ -53,7 +53,6 @@ export function getRoute(id:number):Route{
  for(let i=0;i<pattern.length;i++){
    const op=pattern[i], [x,y,z]=take(i),w=result[i*6+3],depth=result[i*6+4]
    const a=result[i*6+5],prev=blocks[i].at
-   const forward:Vec=[Math.sin(a),0,-Math.cos(a)]
    const kinds:Record<string,Kind>={'$':'finish','+':'lift','~':'lift','=':'belt','w':'deck','r':'rail','p':'phase','s':'plate','g':'field'}
    const kind=kinds[op]||'deck'
    const b=block(x,y,z,w,depth,kind,{tag:op})
@@ -102,7 +101,7 @@ export function pickupPosition(r:Route,tiles:ArrayLike<number>,index:number):Vec
 }
 
 
-export function fillTiles(r:Route, tiles:View, t:number, dt:number, switched:boolean,offset?:Vec){
+export function fillTiles(r:Route, tiles:View, t:number, switched:boolean,offset?:Vec){
  const start=t===0
  for(let j=0;j<r.blocks.length;j++){
   const b=r.blocks[j],i=j*12

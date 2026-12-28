@@ -1,6 +1,6 @@
-import {github} from './shared'
-import type {Mode,Progress} from '../game/state'
-import {fmtTime,format} from '../engine/core'
+import { github } from './shared';
+import type { Mode,Progress } from '../game/state';
+import { fmtTime,format } from '../engine/core';
 
 export type Score={mode:Mode;day:string;value:number;pilot:string;url?:string}
 export const competitions:Mode[]=['Daily Network','Speedrun','Optimization','Minimalist']

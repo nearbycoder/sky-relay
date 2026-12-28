@@ -1,26 +1,26 @@
-import { $,icon,crystal,asset,escapeText } from '../../website/shared'
-import {Core,format,log,fmtTime,quantity,dist,clamp,ZERO} from '../../engine/core'
-import type {Session} from '../session'
-import {resources,icons,population} from '../state'
-import {rank,skillCost,skills,lockReason} from '../economy/upgrades'
-import type {Viewport} from '../../engine/rendering/renderer'
-import {allowed,capacity,deployCost} from '../automation/network'
-import {modeHint} from '../modes'
-import {gate,activeLines} from '../progression'
-import {touch} from './touch'
-import {control,xbox} from './button'
+import { $,icon,crystal } from '../../website/shared'
+import { format,log,fmtTime,quantity,dist,ZERO } from '../../engine/core'
+import type { Session } from '../session'
+import { resources,icons,population } from '../state'
+import { rank,skillCost,skills,lockReason } from '../economy/upgrades'
+import type { Viewport } from '../../engine/rendering/renderer'
+import { allowed,capacity,deployCost } from '../automation/network'
+import { modeHint } from '../modes'
+import { gate,activeLines } from '../progression'
+import { touch } from './touch'
+import { control,xbox } from './button'
+import { pretty,type Options,type Action } from '../../engine/input'
+import { artifactId,relics } from '../../worlds/hollows'
+import { lane,twin } from '../../worlds/topology'
+import { observatories } from '../../worlds/observatories'
+import { ENDLESS } from '../../worlds/routes'
+import { sectors } from '../../worlds/climate'
 export {control,key} from './button'
-import {pretty,type Options,type Action} from '../../engine/input'
-import {artifactId,relics} from '../../worlds/hollows'
-import {lane,twin} from '../../worlds/topology'
-import {observatories} from '../../worlds/observatories'
-import {getRoute,ENDLESS} from '../../worlds/routes'
-import {sectors} from '../../worlds/climate'
 export function currency(id:number,size=21){return id===0?crystal(size):icon(icons[id],size,'currency c'+id)}
 export function round(action:string,label:string,symbol:string,size=20){
  return `<button class="round" aria-label="${label}" data-act="${action}" title="${label}">${icon(symbol,size)}</button>`
 }
-export function tokens(core:Core,s:Session['state'],opts:Options){
+export function tokens(s:Session['state'],opts:Options){
  return s.balances.map((b,i)=>i===0||b>ZERO/2||s.rates[i]>ZERO/2?`<span class="token" title="${resources[i]}">${currency(i,20)}<b data-wallet="${i}">${s.mode==='Sandbox'?'∞':format(b,opts.notation)}</b></span>`:'').join('')
 }
 export class Hud{
@@ -30,14 +30,13 @@ export class Hud{
  private amount=0
  private lastCount=''
  private lastHint=''
- private hasShot=false
  private lastRate=0;private route=-1
  constructor(public g:Session,public view:Viewport,public opts:Options){
   this.amount=quantity(g.state.balances[0]);this.mount()
  }
  mount(){
   const {opts:o,g}=this
-  const s=g.state,r=g.route
+  const r=g.route
   const tool=(a:Action,label:string,symbol:string,extra='')=>`<button id="btn-${a}" data-act="${a}" class="tool ${extra}" aria-label="${label}" title="${label} · ${pretty(o.keys[a])}">${icon(symbol,22)}<span>${label}</span>${control(o,a)}</button>`
   this.element.className=o.minimal?'minimal':''
   this.element.innerHTML=`
@@ -97,7 +96,7 @@ export class Hud{
     const data=current.data,line=s.lines[current.id]
     const record=data.adopted&&data.old>0
     const dbl=rank(s,'double')
-    const unit=deployCost(g.core,s,0),unlocked=allowed(s,line,0)
+    const unit=deployCost(s,0),unlocked=allowed(s,line,0)
     const paid=line.fleet.some(n=>n>0)
     const value=data.improvement>0?' · +'+Math.round(data.improvement*100)+'% flow':''
     reward.innerHTML='<div class="spread"><strong>'+icon(record?'trophy':'flag',15)+' '+(record?'New best!':data.newRoute?'Relay online!':'Delivered')+'</strong><span>'+fmtTime(data.run.seconds)+'</span></div>'+
@@ -166,7 +165,7 @@ export class Hud{
     }
     if(g.receipt){
       const deploy=this.element.querySelector<HTMLButtonElement>('[data-act=fastdeploy]')
-      if(deploy)deploy.disabled=s.balances[0]<deployCost(g.core,s,0)||population(s)>=capacity(s)
+      if(deploy)deploy.disabled=s.balances[0]<deployCost(s,0)||population(s)>=capacity(s)
       const buy=this.element.querySelector<HTMLButtonElement>('[data-act=fastbuy]')
       if(buy)buy.disabled=s.balances[0]<log(24)
     }

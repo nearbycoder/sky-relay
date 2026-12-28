@@ -1,12 +1,10 @@
-import {Equipment} from './equipment'
-import type {Span} from '../../worlds/stream'
-import {pickupPosition,type Route} from '../../worlds/routes'
+import { Equipment } from './equipment'
+import type { Span } from '../../worlds/stream'
+import { pickupPosition,type Route } from '../../worlds/routes'
 import * as T from 'three'
-import type {Session} from '../../game/session'
-import {clamp,random,dist,type Vec} from '../core'
-import {rect,pebble,TAU,radial,unitPanel,disc,stamp,billboard,shape,arrows,Library,Batch,deckMap,vec,solid,shaft} from './art'
-import {sectors} from '../../worlds/climate'
-import {population} from '../../game/state'
+import type { Session } from '../../game/session'
+import { rect,radial,unitPanel,disc,stamp,billboard,shape,arrows,Library,deckMap,vec,solid,shaft } from './art'
+import { sectors } from '../../worlds/climate'
 
 export class Course{
  activeSwitch:T.MeshBasicMaterial
@@ -145,12 +143,12 @@ export class Course{
     leg.scale.set(0.472,1.328,0.95)
     shape(finish,rect,amber,2.47*sign,0.64,0.497).scale.set(0.344,0.812,0.099)
   }
-  const landing=lib.model(finish,'pad',[0,0.067,0],[5.9,2.8,5.9])
+  lib.model(finish,'pad',[0,0.067,0],[5.9,2.8,5.9])
   const goal=lib.model(finish,'gate',[0,2.345,0],[5.764,5.764,5.764])
   this.ring=goal
   this.beam=shape(finish,new T.CylinderGeometry(0.228,0.65,15,14,1,true),new T.MeshBasicMaterial({color:0xa0fff9,opacity:0.3,transparent:true,depthWrite:false,blending:T.AdditiveBlending}),0,7.52,0)
   billboard(finish,blue,0,2.22,0,6.51,6.51,0.59,true)
-  const marker=shape(finish,new T.RingGeometry(1.82,1.865,64),new T.MeshBasicMaterial({color:0xe8fffd,side:T.DoubleSide}),0,2.325,0.017)
+  shape(finish,new T.RingGeometry(1.82,1.865,64),new T.MeshBasicMaterial({color:0xe8fffd,side:T.DoubleSide}),0,2.325,0.017)
   const glowMat=new T.MeshBasicMaterial({color:new T.Color(0xffed60).multiplyScalar(1.7)})
   for(const pickup of r.pickups){
    const coin=new T.Group()
@@ -227,7 +225,7 @@ export class Course{
    })
    this.ring.rotation.z=t*(g.state.lines[r.id]?0.381:0.063)
    this.beam.scale.x=this.beam.scale.z=1+Math.sin(t*3.3)*0.15
-   for(const [i,m] of this.spinners.entries())m.rotation.y=g.time*1.68
+   for(const m of this.spinners)m.rotation.y=g.time*1.68
    for(const [i,m] of this.moving.entries())m.position.z=0.56-((t*2+i)%1.43)
    this.radiants.forEach((m,i)=>m.material.opacity=0.54+Math.sin(t*3+i*0.7)*0.141)
  }

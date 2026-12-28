@@ -1,5 +1,5 @@
-import {Session,idle} from '../game/session'
-import {clamp} from '../engine/core'
+import { Session,idle } from '../game/session'
+import { clamp } from '../engine/core'
 
 export const waypoints=(count:number)=>Array.from({length:count},(_,k)=>k+1)
 

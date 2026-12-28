@@ -1,13 +1,13 @@
-import {type Core,log,ZERO} from '../engine/core'
-import {adjacent,paths,junction} from '../worlds/topology'
-import {relic} from '../worlds/hollows'
-import {getRoute,ENDLESS} from '../worlds/routes'
-import {observatories} from '../worlds/observatories'
-import {sectors} from '../worlds/climate'
-import {type Progress,level,newGame,population} from './state'
-import {unlockedWorlds,rank,skills} from './economy/upgrades'
-import {compute} from './automation/network'
-import {startMode,orbitCost} from './modes'
+import { type Core,log } from '../engine/core'
+import { adjacent } from '../worlds/topology'
+import { relic } from '../worlds/hollows'
+import { getRoute,ENDLESS } from '../worlds/routes'
+import { observatories } from '../worlds/observatories'
+import { sectors } from '../worlds/climate'
+import { type Progress,level,newGame,population } from './state'
+import { unlockedWorlds,skills } from './economy/upgrades'
+import { compute } from './automation/network'
+import { startMode,orbitCost } from './modes'
 
 export const entryCosts=[
  {type:0,cost:0,units:0,runs:0},
@@ -50,7 +50,7 @@ export function gate(s:Progress,sector:number){
    s.mode!=='Daily Network'&&s.mode!=='Custom')
  return {complete,need,crews,type:def.type,funds,valid}
 }
-export function openSector(c:Core,s:Progress,sector:number){
+export function openSector(s:Progress,sector:number){
  if(!Number.isSafeInteger(sector)||sector<1||sector>7||s.opened.includes(sector*10)||!s.opened.includes((sector-1)*10))return false
  const info=gate(s,sector)
  if(!info.valid)return false

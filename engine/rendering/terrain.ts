@@ -1,10 +1,10 @@
-import {WaterMesh} from 'three/addons/objects/WaterMesh.js'
-import {riverbed,translucent} from './light'
+import { WaterMesh } from 'three/addons/objects/WaterMesh.js'
+import { riverbed } from './light'
 import * as T from 'three'
-import {type Vec,random,clamp} from '../core'
-import {Batch,Library,TAU,vec,pebble,shape,rect,shaft,disc,solid,unitPanel,radial,billboard,canvasMap} from './art'
-import {base} from '../../worlds/topology'
-import {type Climate} from '../../worlds/climate'
+import { type Vec,random } from '../core'
+import { Batch,Library,TAU,vec,pebble,shape,rect,shaft,disc,unitPanel,radial,billboard,canvasMap } from './art'
+import { base } from '../../worlds/topology'
+import { type Climate } from '../../worlds/climate'
 import type { Route } from '../../worlds/routes'
 
 // Irregular terraced basalt, grass, and flower silhouettes bake to a shared mesh.

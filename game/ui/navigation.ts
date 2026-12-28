@@ -1,9 +1,9 @@
-import {type PadNavigation,type Direction,type PadOperation} from '../../engine/gamepad'
-import type {Panels} from './panels'
-import {xbox} from './button'
-import {$,$$} from '../../website/shared'
-import {chooseWithPad,scrollChoice} from '../../website/choices'
-import {clamp} from '../../engine/core'
+import { type PadNavigation,type Direction,type PadOperation } from '../../engine/gamepad'
+import type { Panels } from './panels'
+import { xbox } from './button'
+import { $,$$ } from '../../website/shared'
+import { chooseWithPad,scrollChoice } from '../../website/choices'
+import { clamp } from '../../engine/core'
 
 const selectable='button:not(:disabled),a[href],select:not(:disabled),input:not(:disabled)'
 const isVisible=(el:HTMLElement)=>!el.closest('[hidden],.point-holder')&&el.getClientRects().length>0

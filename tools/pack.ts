@@ -1,6 +1,6 @@
-import { NodeIO, Document, Logger } from '@gltf-transform/core'
+import { NodeIO,Document,Logger } from '@gltf-transform/core'
 import { MeshoptSimplifier } from 'meshoptimizer'
-import { Matrix3, Matrix4, Vector3 } from 'three'
+import { Matrix3,Matrix4,Vector3 } from 'three'
 import { writeFile,stat } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 

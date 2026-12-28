@@ -1,4 +1,4 @@
-import {ZERO,log,type Vec} from '../engine/core'
+import { ZERO,log,type Vec } from '../engine/core';
 export const resources=['Energy','Flux','Matter','Resonance','Cores']
 export const icons=['zap','waves','box','orbit','sparkles']
 export type Mode='Campaign'|'Sandbox'|'Optimization'|'Speedrun'|'Minimalist'|'Daily Network'|'Endless'|'Custom'

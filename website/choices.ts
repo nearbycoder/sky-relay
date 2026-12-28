@@ -1,6 +1,6 @@
 import './choices.css'
-import {$$,icon} from './shared'
-import type {PadOperation} from '../engine/gamepad'
+import { $$,icon } from './shared'
+import type { PadOperation } from '../engine/gamepad'
 
 // A select-only ARIA combobox. Native selects are kept as hidden data sources
 // so settings, slot changes and form events always have the same value.

@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {core,game,runOpening} from './harness'
-import {STEP,fmtTime,format,log,ZERO,quantity} from '../engine/core'
-import {idle} from '../game/session'
+import { core,game,runOpening } from './harness'
+import { fmtTime,format,log,ZERO,quantity } from '../engine/core'
+import { idle } from '../game/session'
 
 test('complete a route, purchase double jump, automate and take a faster path',async()=>{
  const g=await game()
@@ -84,4 +84,30 @@ test('earnings are equivalent across group sizes and tick rates',async()=>{
  for(let n=0;n<3600;n++)c.accrue(a,rates,0.1)
  c.accrue(b,rates,360)
  for(let i=0;i<5;i++)assert.ok(Math.abs(a[i]-b[i])<1e-8)
+})
+
+test('a deliberate press and release clears the first four gaps across variable frame rates',async()=>{
+ const g=await game()
+ // Simulate one gamepad reading per frame. At >120 Hz a button edge
+ // may span several frames before the next simulation tick consumes it.
+ for(const hz of [8,10,12,15,16,20,25,30,45,60,90,120,144,240]){
+   for(let seed=0;seed<40;seed++){
+    g.reset()
+    let acc=seed/40/120,pressed=false,queued=false,random=seed+500
+    for(let tick=0;tick<960&&!g.result&&!g.fallen;){
+      const tile=g.p[6],prev=pressed
+      if(!tile&&g.p[4]<0)pressed=false
+      if(tile>0)pressed=tile<5&&g.p[2]<[-99,-3.45,-9.4,-16.15,-22.66][tile]
+      queued ||= pressed&&!prev
+      const input={...idle(),z:-1,held:pressed,press:queued}
+      random=(random*16807)%2147483647
+      acc+=Math.min(.12,(seed>0?.5+random/2147483647:1)/hz)
+      while(acc>=1/120&&!g.result&&!g.fallen){
+        g.tick(input);queued=false;input.press=false;acc-=1/120;tick++
+      }
+    }
+    assert.ok(g.result,'failed a crossing at '+hz+' Hz with jitter seed '+seed)
+    g.events.length=0
+   }
+ }
 })

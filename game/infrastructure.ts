@@ -1,8 +1,8 @@
-import {dist,log,quantity,ZERO,type Core,type Vec} from '../engine/core'
-import {block,getRoute,type Route} from '../worlds/routes'
-import {rank,unlockedWorlds} from './economy/upgrades'
-import {population,type Build,type Progress} from './state'
-import {relic} from '../worlds/hollows'
+import { dist,log,type Core,type Vec } from '../engine/core'
+import { block,getRoute,type Route } from '../worlds/routes'
+import { rank,unlockedWorlds } from './economy/upgrades'
+import { population,type Build,type Progress } from './state'
+import { relic } from '../worlds/hollows'
 
 export const components=[
  {id:'bridge',name:'Bridge',icon:'construction',price:90,res:0,sector:0,desc:'Cover a gap with a safe deck. Higher grades extend the span.'},

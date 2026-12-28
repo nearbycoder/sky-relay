@@ -1,8 +1,8 @@
-import {test,expect,type Page} from '@playwright/test'
-import type {Session} from '../../game/session'
-import type {Controls} from '../../engine/input'
-import type {Panels} from '../../game/ui/panels'
-import type {Viewport} from '../../engine/rendering/renderer'
+import { test,expect,type Page } from '@playwright/test'
+import type { Session } from '../../game/session'
+import type { Controls } from '../../engine/input'
+import type { Panels } from '../../game/ui/panels'
+import type { Viewport } from '../../engine/rendering/renderer'
 declare global{interface Window{relay:{g:Session;view:Viewport;controls:Controls;panels:Panels;dispatch:(action:string)=>void}}}
 
 async function load(p:Page){

@@ -1,8 +1,8 @@
-import type {Core} from '../../engine/core'
-import type {Progress} from '../state'
-import {encode,decode,MAX_FILE} from './codec'
-import {catchUp,type OfflineReport} from './offline'
-import {startMode} from '../modes'
+import type { Core } from '../../engine/core'
+import type { Progress } from '../state'
+import { encode,decode,MAX_FILE } from './codec'
+import { catchUp,type OfflineReport } from './offline'
+import { startMode } from '../modes'
 
 const KEY='sky-relay.'
 export const slots=[1,2,3,4,5,6,7,8]
@@ -76,7 +76,9 @@ export class SaveStore{
     }catch{ /* normal IndexedDB autosaves are independent of localStorage */ }
  }
  private async get(key:string){
-   const data=await this.stored(key)
+   return this.rescue(key,await this.stored(key))
+ }
+ private rescue(key:string,data:SlotData|undefined){
    const raw=localGet(rescueKey(key))
    if(!raw)return data
    try{
@@ -112,10 +114,27 @@ export class SaveStore{
     if(data?.prior)try{return decode(this.core,data.prior)}catch{}
     return undefined
  }
+ // Take ownership before shaders compile or the first animation frame runs.
+ // Reading and changing the revision in one transaction closes the window in
+ // which an autosave in the previous tab could supersede the arriving player.
+ private async openSlot(key:string){
+   const first=startMode('Campaign')
+   try{
+     return await this.update(key,before=>{
+       const data=this.rescue(key,before)
+       if(data?.revision==='unreadable')return data
+       return {current:data?.current??encode(this.core,first),prior:data?.prior,revision:version()}
+     })
+   }catch{
+     // A full store can still be read and exported. The ordinary save path
+     // will report any continued inability to write.
+     return this.get(key)
+   }
+ }
  async read(n:number):Promise<SlotResult>{
    await this.chain
    if(!slots.includes(n))throw Error('Unknown save slot.')
-   const data=await this.get(slotKey(n))
+   const data=await this.openSlot(slotKey(n))
    let state=startMode('Campaign'),recovered=false,unsafe=false
    if(data){
     try{state=decode(this.core,data.current)}
@@ -142,20 +161,28 @@ export class SaveStore{
     }
     return {current:body,prior,revision:next}
    }
+   return this.update(key,apply)
+ }
+ private async update(key:string,apply:(before?:SlotData)=>SlotData){
    if(!this.db){
-      const value=apply(localSlot(key))
-      if(!localSet(key,JSON.stringify(value)))throw Error('Storage is full or blocked. Export a copy now.')
-      return Promise.resolve()
+     const before=localSlot(key)
+     const value=apply(before)
+     if(value!==before&&!localSet(key,JSON.stringify(value)))throw Error('Storage is full or blocked. Export a copy now.')
+     return value
    }
-   return new Promise<void>((resolve,reject)=>{
+   return new Promise<SlotData>((resolve,reject)=>{
+     let value:SlotData
      const tx=this.db!.transaction('records','readwrite')
      const store=tx.objectStore('records')
      const req=store.get(key)
      req.onsuccess=()=>{
-       try{store.put(apply(req.result),key)}
+       try{
+        value=apply(req.result)
+        if(value!==req.result)store.put(value,key)
+       }
        catch(e){tx.abort();reject(e)}
      }
-     tx.oncomplete=()=>resolve()
+     tx.oncomplete=()=>resolve(value)
      tx.onabort=tx.onerror=()=>reject(tx.error||Error('Could not write save.'))
    })
  }

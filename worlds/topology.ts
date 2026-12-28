@@ -1,5 +1,5 @@
-import {Core,type Vec} from '../engine/core'
-import {books} from './itineraries'
+import { Core } from '../engine/core'
+import { books } from './itineraries'
 
 // The campaign is one river of platforms. Each district spans six junctions.
 // Its side paths split in open space and physically rejoin on the next island.

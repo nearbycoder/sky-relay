@@ -1,9 +1,9 @@
-import { $, $$, asset, escapeText, github, icon, playUrl } from './shared'
-import { competitions, communityScores, localScores, scoreLabel, sorted, type Score } from './scores'
-import {sectors} from '../worlds/climate'
-import {couriers} from '../game/automation/network'
-import {enhanceChoices} from './choices'
-import {pages} from './pages'
+import { $,$$,asset,escapeText,github,icon,playUrl } from './shared'
+import { competitions,communityScores,localScores,scoreLabel,sorted,type Score } from './scores'
+import { sectors } from '../worlds/climate'
+import { couriers } from '../game/automation/network'
+import { enhanceChoices } from './choices'
+import { pages } from './pages'
 
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const pressed=(buttons:HTMLElement[],i:number)=>buttons.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)))

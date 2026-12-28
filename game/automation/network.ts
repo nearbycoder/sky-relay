@@ -1,11 +1,11 @@
-import {Core,log,ZERO} from '../../engine/core'
-import {type Progress,type Line,population} from '../state'
-import {rating,capacity} from '../infrastructure'
+import { Core,log,ZERO } from '../../engine/core'
+import { type Progress,type Line,population } from '../state'
+import { rating,capacity } from '../infrastructure'
+import { schedule } from './editor'
+import { boost,rank,unlockedWorlds,specific } from '../economy/upgrades'
+import { relic } from '../../worlds/hollows'
+import { getRoute } from '../../worlds/routes'
 export {capacity}
-import {schedule} from './editor'
-import {boost,rank,unlockedWorlds,specific} from '../economy/upgrades'
-import {relic} from '../../worlds/hollows'
-import {getRoute} from '../../worlds/routes'
 export const couriers=[
  {id:'runner',name:'Runner',tag:'Quick ground routes',hint:'Darts along short paths. Earns 25% extra on quick runs.',speed:1.06,carry:1,cost:18,sector:0,mask:1,color:'#ffc536'},
  {id:'climber',name:'Climber',tag:'Vertical routes',hint:'Magnetic claws earn 80% extra above six metres.',speed:0.96,carry:1.3,cost:110,sector:0,mask:9,color:'#29e8be'},
@@ -16,7 +16,7 @@ export const couriers=[
  {id:'architect',name:'Architect',tag:'Infrastructure',hint:'Every machine on the route adds 25% carrying capacity.',speed:0.93,carry:3.6,cost:198000,sector:5,mask:1023,color:'#fc8197'},
  {id:'quantum',name:'Quantum',tag:'Instant return',hint:'Ignores travel restrictions and folds the return trip into a blink.',speed:2.02,carry:6,cost:2.6e6,sector:6,mask:1023,color:'#93f7ff'}
 ]
-export function deployCost(c:Core,s:Progress,type:number,count=1){
+export function deployCost(s:Progress,type:number,count=1){
  const unit=couriers[type]
  const deployed=population(s)
  const curve=1.14,discount=0.88**rank(s,'bulk')
@@ -35,7 +35,7 @@ export function allowed(s:Progress,line:Line,type:number){
 export function deploy(c:Core,s:Progress,id:number,type:number,count=1){
  const l=s.lines[id]
  if(!l||!Number.isInteger(count)||count<=0||!allowed(s,l,type)||population(s)+count>capacity(s))return false
- const cost=deployCost(c,s,type,count)
+ const cost=deployCost(s,type,count)
  if(s.mode!=='Sandbox'&&s.balances[0]+1e-10<cost)return false
  if(s.mode!=='Sandbox')s.balances[0]=c.subtract(s.balances[0],cost)
  l.fleet[type]+=count

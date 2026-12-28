@@ -1,6 +1,6 @@
-import {type Action,pretty,type Options} from '../../engine/input'
-import {padLabel} from '../../engine/gamepad'
-import {escapeText,icon} from '../../website/shared'
+import { type Action,pretty,type Options } from '../../engine/input'
+import { padLabel } from '../../engine/gamepad'
+import { escapeText,icon } from '../../website/shared'
 
 const directions=['Up','Right','Down','Left']
 export function xbox(label:string):string{
