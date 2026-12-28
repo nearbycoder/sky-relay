@@ -138,6 +138,7 @@ async function main(){
    if(e.target instanceof HTMLInputElement&&e.target.type==='range')commands.change(e.target)
  })
  let hiddenAt=0,saveAt=performance.now(),lastRev=g.revision,awardAt=0
+ let clock=performance.now(),acc=0,menuClock=0,lastThreshold=0
  const persist=()=>{
    if(commands.busy||store.protected||document.hidden&&hiddenAt)return
    void store.save(g.state)
@@ -145,7 +146,7 @@ async function main(){
  }
  document.addEventListener('visibilitychange',()=>{
    if(document.hidden){
-    controls.clear();persist();hiddenAt=Date.now()
+    controls.clear();persist();if(!commands.busy)store.checkpoint(g.state);hiddenAt=Date.now()
    }else if(hiddenAt){
     const report=catchUp(core,g.state)
     hiddenAt=0;g.refresh();clock=performance.now()
@@ -153,7 +154,9 @@ async function main(){
     persist()
    }
  })
- window.addEventListener('pagehide',persist)
+ window.addEventListener('pagehide',()=>{
+   if(!hiddenAt&&!commands.busy){persist();store.checkpoint(g.state)}
+ })
  const query=new URL(location.href).searchParams
  const challenge=parseChallenge(query.get('challenge')||'')
  if(challenge){await panels.library.load();panels.library.config=challenge;show('challenge')}
@@ -170,7 +173,7 @@ async function main(){
  else if(store.warning)hud.toast(store.warning,6500)
  if(!store.protected)persist()
  const flash=$('#flash')
- let clock=performance.now(),acc=0,menuClock=0,lastThreshold=0
+ clock=performance.now()
  function render(now:number){
    if(import.meta.env.DEV&&query.has('capture'))return
    const dt=Math.min(0.12,Math.max(0,(now-clock)/1000))

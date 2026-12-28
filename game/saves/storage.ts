@@ -22,6 +22,19 @@ function database():Promise<IDBDatabase|undefined>{
  })
 }
 const slotKey=(n:number)=>'slot-'+n
+const rescueKey=(key:string)=>'recovery.'+key
+interface Recovery {base:string[];body:string}
+function localSlot(key:string):SlotData|undefined{
+ const raw=localGet(key)
+ if(raw===null)return
+ try{
+   const data=JSON.parse(raw)
+   if(typeof data?.current==='string'&&typeof data.revision==='string')return data
+ }catch{}
+ // Preserve unreadable storage for explicit recovery instead of silently
+ // starting a new game over the only copy.
+ return {current:'',revision:'unreadable'}
+}
 const version=()=>Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,11)
 interface Picker {
  showOpenFilePicker?:(opts:{multiple:false})=>Promise<FileSystemFileHandle[]>
@@ -32,6 +45,8 @@ export class SaveStore{
  private db?:IDBDatabase
  private generation=''
  private chain=Promise.resolve()
+ private writing=new Set<string>()
+ private listed=new Map<number,string>()
  private mirror?:FileSystemFileHandle
  private mirrorTime=0
  private mirrorTick=0
@@ -42,12 +57,37 @@ export class SaveStore{
  constructor(public core:Core,private notify:(msg:string)=>void){}
  get linked(){return this.mirror?.name??''}
  get driver(){return this.db?'IndexedDB':'Local storage'}
- private async get<T>(key:string):Promise<T|undefined>{
-   if(!this.db){const val=localGet(key);return val?JSON.parse(val) as T:undefined}
+ private async stored(key:string):Promise<SlotData|undefined>{
+   if(!this.db)return localSlot(key)
    return new Promise((resolve,reject)=>{
     const req=this.db!.transaction('records').objectStore('records').get(key)
-    req.onsuccess=()=>resolve(req.result as T);req.onerror=()=>reject(req.error)
+    req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)
    })
+ }
+ // IndexedDB may be cancelled by navigation or the removal of an embedded
+ // frame. Leave a compact synchronous fallback until the write commits.
+ // Only resume it on top of a revision this tab actually saw or issued.
+ checkpoint(s:Progress){
+    if(this.protected)return
+    try{
+      const body=encode(this.core,{...s,saved:Math.max(s.saved,Date.now())})
+      if(body.length>2*1024*1024)return
+      localSet(rescueKey(this.slotKey),JSON.stringify({base:[this.generation,...this.writing],body}))
+    }catch{ /* normal IndexedDB autosaves are independent of localStorage */ }
+ }
+ private async get(key:string){
+   const data=await this.stored(key)
+   const raw=localGet(rescueKey(key))
+   if(!raw)return data
+   try{
+     const rescue:Recovery=JSON.parse(raw)
+     if(!Array.isArray(rescue.base)||!rescue.base.includes(data?.revision||''))return data
+     const next=decode(this.core,rescue.body)
+     let current:Progress|undefined
+     if(data?.current)try{current=decode(this.core,data.current)}catch{}
+     if(current&&current.saved>=next.saved)return data
+     return {current:rescue.body,revision:data?.revision||'',prior:current?data?.current:data?.prior}
+   }catch{return data}
  }
  async init(){
    this.db=await database()
@@ -56,8 +96,10 @@ export class SaveStore{
    return this.read(this.slot)
  }
  async list(){
+   await this.chain
    return Promise.all(slots.map(async id=>{
-    const data=await this.get<SlotData>(slotKey(id))
+    const data=await this.get(slotKey(id))
+    this.listed.set(id,data?.revision||'')
     if(!data)return
     try{return decode(this.core,data.current)}catch{
      if(data.prior)try{return decode(this.core,data.prior)}catch{}
@@ -66,13 +108,14 @@ export class SaveStore{
    }))
  }
  async backup(){
-    const data=await this.get<SlotData>(this.slotKey)
-    return data?.prior?decode(this.core,data.prior):undefined
+    const data=await this.get(this.slotKey)
+    if(data?.prior)try{return decode(this.core,data.prior)}catch{}
+    return undefined
  }
  async read(n:number):Promise<SlotResult>{
    await this.chain
    if(!slots.includes(n))throw Error('Unknown save slot.')
-   const data=await this.get<SlotData>(slotKey(n))
+   const data=await this.get(slotKey(n))
    let state=startMode('Campaign'),recovered=false,unsafe=false
    if(data){
     try{state=decode(this.core,data.current)}
@@ -100,8 +143,7 @@ export class SaveStore{
     return {current:body,prior,revision:next}
    }
    if(!this.db){
-      const raw=localGet(key)
-      const value=apply(raw?JSON.parse(raw):undefined)
+      const value=apply(localSlot(key))
       if(!localSet(key,JSON.stringify(value)))throw Error('Storage is full or blocked. Export a copy now.')
       return Promise.resolve()
    }
@@ -122,13 +164,21 @@ export class SaveStore{
    if(this.protected&&!replace)return Promise.resolve(false)
    if(this.protected&&replace) this.protected=false
    const now=Date.now()
-   s.saved=now
+   s.saved=Math.max(s.saved,now)
    const body=encode(this.core,s),key=this.slotKey,revision=version()
+   this.writing.add(revision)
    const next=this.chain.then(async()=>{
     if(this.protected&&!replace)return false
     const rotate=replace||now-this.backupAt>=60000
     await this.write(key,body,revision,this.generation,rotate)
     this.generation=revision
+    try{
+     const raw=localGet(rescueKey(key))
+     if(raw){
+       const r:Recovery=JSON.parse(raw)
+       if(r.base.at(-1)===revision||!r.base.some(id=>this.writing.has(id)))localStorage.removeItem(KEY+rescueKey(key))
+     }
+    }catch{}
     if(rotate)this.backupAt=now
     this.warning=''
     if(this.mirror&&(manual||now-this.mirrorTick>=60000)){
@@ -145,17 +195,19 @@ export class SaveStore{
      this.notify(this.warning)
      return false
    })
-   this.chain=next.then(()=>{})
+   this.chain=next.then(()=>{this.writing.delete(revision)})
    return next
  }
  async replace(n:number,s:Progress){
-   const oldSlot=this.slot,gen=this.generation
-   await this.chain
-   const existing=await this.get<SlotData>(slotKey(n))
    if(!slots.includes(n))throw Error('Unknown save slot.')
+   await this.chain
+   const oldSlot=this.slot,gen=this.generation,wasProtected=this.protected
+   const existing=await this.get(slotKey(n))
+   const expected=n===oldSlot?gen:this.listed.get(n)
+   if(expected!==undefined&&(existing?.revision||'')!==expected)throw Error('Another tab saved here. Reopen Saves and choose a different slot.')
    this.slot=n;this.generation=existing?.revision||'';this.unlink()
    if(!await this.save(s,true,true)){
-     this.slot=oldSlot;this.generation=gen;throw Error(this.warning)
+     this.slot=oldSlot;this.generation=gen;this.protected=wasProtected;throw Error(this.warning)
    }
    localSet('last',String(n))
  }
