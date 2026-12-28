@@ -122,6 +122,7 @@ test('touch stick and jump cooperate all the way through a station, purchase and
 test('multitouch movement, look, pinch and left-handed actions, in portrait and landscape', async ({
   page: p,
 }) => {
+  await p.clock.install()
   const errors = await ready(p),
     f = await touchDevice(p)
   await p.setViewportSize({ width: 390, height: 844 })
@@ -179,10 +180,29 @@ test('multitouch movement, look, pinch and left-handed actions, in portrait and 
     })
     expect(hidden).toEqual([])
   }
-  await p.locator('[data-touch=jump]').tap()
-  await p.locator('[data-touch=dash]').tap()
-  await p.waitForFunction(() => Boolean(window.relay.g.p[17] & 4))
-  await p.locator('[data-touch=reverse]').tap()
-  await p.waitForFunction(() => Boolean(window.relay.g.p[17] & 64))
+  // Chain the actual controls in one jump. Waiting on real-time CDP
+  // round trips can let a full-power dash run off the next platform and
+  // respawn before the last finger even reaches the page.
+  await p.clock.pauseAt(new Date((await p.evaluate(() => Date.now())) + 5000))
+  try {
+    const tap = async (name: string) => {
+      await f.press(4, ...(await f.spot('[data-touch=' + name + ']')))
+      await p.clock.fastForward(64)
+      await f.lift()
+      await p.clock.fastForward(32)
+    }
+    await tap('jump')
+    expect(await p.evaluate(() => window.relay.g.p[4])).toBeGreaterThan(0)
+    await tap('dash')
+    expect(await p.evaluate(() => window.relay.g.p[17] & 4)).toBe(4)
+    await tap('reverse')
+    const combo = await p.evaluate(() => {
+      const { p, fallen } = window.relay.g
+      return { flags: p[17] & (4 | 64), reversed: p[28] > 0, fallen }
+    })
+    expect(combo).toEqual({ flags: 68, reversed: true, fallen: 0 })
+  } finally {
+    await p.clock.resume()
+  }
   expect(errors).toEqual([])
 })
