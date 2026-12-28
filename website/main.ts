@@ -2,6 +2,7 @@ import { $, $$, asset, escapeText, github, icon, playUrl } from './shared'
 import { competitions, communityScores, localScores, scoreLabel, sorted, type Score } from './scores'
 import {sectors} from '../worlds/climate'
 import {couriers} from '../game/automation/network'
+import {enhanceChoices} from './choices'
 import {pages} from './pages'
 
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -24,7 +25,7 @@ function menu(on:boolean){
 burger.onclick=()=>menu(!bar.classList.contains('open'))
 document.addEventListener('click',e=>{
  const el=e.target as Element
- if(!el.closest('#burger')&&bar.classList.contains('open'))menu(false)
+ if(!e.composedPath().includes(burger)&&bar.classList.contains('open'))menu(false)
  const name=el.closest<HTMLElement>('[data-open]')?.dataset.open
  if(name)open(name)
 })
@@ -212,7 +213,7 @@ function records(){
    loading=false;records()
  }
 }
-picker.onchange=records;records()
+picker.onchange=records;enhanceChoices();records()
 window.addEventListener('storage',e=>{if(e.key==='sky-relay.records')records()})
 $('#watch').onclick=()=>open('trailer')
 $('#dismiss').onclick=()=>dialog.close()

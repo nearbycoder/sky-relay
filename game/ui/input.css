@@ -137,3 +137,7 @@ body[data-input=touch]:not(.open) #touch{display:block;position:fixed;inset:0;po
 #screen .skill p .key-help kbd{padding:1px 5px;font-size:11px}
 #screen .skill p .pad-help{vertical-align:middle}
 #screen .skill .legend-word{color:#eff7ff;font-weight:780}
+@media(max-width:505px) and (min-height:525px){
+ .settings>.tabrow,.upgrades>.tabrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding-block:5px}
+ .settings>.tabrow button,.upgrades>.tabrow button{height:36px;padding:0 4px;text-align:center;font-size:12px}
+}

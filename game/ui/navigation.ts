@@ -2,6 +2,7 @@ import {type PadNavigation,type Direction,type PadOperation} from '../../engine/
 import type {Panels} from './panels'
 import {xbox} from './button'
 import {$,$$} from '../../website/shared'
+import {chooseWithPad,scrollChoice} from '../../website/choices'
 import {clamp} from '../../engine/core'
 
 const selectable='button:not(:disabled),a[href],select:not(:disabled),input:not(:disabled)'
@@ -60,6 +61,14 @@ function move(root:HTMLElement,dir:Direction,fast=false){
  const horizontal=dir==='left'||dir==='right'
  const sign=dir==='up'||dir==='left'?-1:1
  if(horizontal&&adjust(here,sign,fast))return
+ // A settings row is one action even when sliders and switches differ in width.
+ if(!horizontal&&here.closest('.settings')){
+   const fields=slot($('.preferences',root))
+   const fieldIndex=fields.indexOf(here)
+   if(dir==='down'&&here.closest('.tabrow')){focus(fields[0]);return}
+   if(fieldIndex===0&&sign<0){focus($('.tabrow .active',root));return}
+   if(fieldIndex>=0&&fields[fieldIndex+sign]){focus(fields[fieldIndex+sign]);return}
+ }
  const buttons=slot(root)
  const src=here.getBoundingClientRect()
  const x=src.left+src.width/2,y=src.top+src.height/2
@@ -83,6 +92,7 @@ export class MenuInput implements PadNavigation{
  perform(op:PadOperation,fast=false){
    const p=this.panels,root=p.element,el=active()
    if(!p.open)return
+   if(chooseWithPad(op))return
    if(op==='refresh'){restoreFocus(root);return}
    if(op==='back'||op==='start'){this.dispatch(op==='back'?'padBack':'menu');return}
    if(op==='accept'){
@@ -116,6 +126,7 @@ export class MenuInput implements PadNavigation{
    move(root,op,fast)
  }
  analog(x:number,y:number,delta:number,dt:number){
+  if(scrollChoice(y*dt*570))return
   if(this.panels.workshop.active){
     const plan=this.panels.workshop.plan
     plan.orbit(dt*x*330,dt*y*295)

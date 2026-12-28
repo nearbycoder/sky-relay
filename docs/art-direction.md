@@ -38,3 +38,5 @@ For the expedition tools I also studied OpenGame’s [district logistics](https:
 The wind farm’s spillway hides a workshop. Look for a violet light and follow the stepping stones. Amber pickups, cyan travel cues and lilac relics keep separate meanings in all eight districts.
 
 Controller and touch work drew on the readable silhouettes in [Saltwind Passage’s controller guide](https://opengame.io/gui?set=saltwind-passage&screen=crimson-line-art-controller-map), the placement of circular ability controls in [Coral Court Goal](https://opengame.io/gui?set=coral-court-goal&screen=sunlit-5v5-coastal-stadium-bottom-lane-teamfight-moba-gameplay-hud) and the contextual gliding controls in [Riverbank Elemental Swap](https://opengame.io/gui?set=riverbank-elemental-swap&screen=contextual-curved-stamina-glider-and-co-op-boss-hud).
+
+The [Kelp Forest options panel](https://opengame.io/gui?set=kelp-forest-oxygen-run&screen=holographic-options-panel) informed the separate highlights for a focused option and an already selected option. The same custom combobox implementation serves the community board and every in-game chooser.

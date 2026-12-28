@@ -1,3 +1,4 @@
+import {enhanceChoices,dismissChoice} from '../../website/choices'
 import {markFocus,restoreFocus,legend} from './navigation'
 import {xbox} from './button'
 import {Network} from './network'
@@ -47,6 +48,7 @@ export class Panels{
     if(page==='map')this.atlas.reset()
     if(['couriers','network'].includes(page))this.selected=this.g.line?s.route:+(Object.keys(s.lines)[0]||s.route)
    }
+   dismissChoice()
    this.element.hidden=!this.open
    document.body.classList.toggle('open',this.open)
    if(!page){this.element.innerHTML='';return}
@@ -60,6 +62,7 @@ export class Panels{
    <div class="row"><div class="balance">${tokens(this.g.core,this.g.state,this.opts)}</div>${closable?round('close','Close','x'):''}</div></div>`
  }
  draw(keep=false){
+   dismissChoice()
    const scroll=keep?this.element.querySelector('.scroll')?.scrollTop:0
    const prevFocus=keep?markFocus(this.element):undefined
    let body=''
@@ -82,6 +85,7 @@ export class Panels{
     default:body=this.header('Flight manual','book-open','Sky Relay')+this.controls()
    }
    this.element.innerHTML=`<section class="${this.workshop.active?'survey-plane':'panel'} ${this.page}" role="dialog" aria-modal="true" aria-label="${escapeText(this.page)}">${body}</section>${legend(this.workshop.active,body.includes('class="tabrow"'))}`
+   enhanceChoices(this.element)
    const list=$<HTMLElement>('.scroll',this.element)
    if(scroll&&list) list.scrollTop=scroll
    restoreFocus(this.element,prevFocus)
