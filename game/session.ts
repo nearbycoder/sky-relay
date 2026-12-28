@@ -1,6 +1,7 @@
 import {Core,STEP,ZERO,log,dist,type Vec} from '../engine/core'
 import {getRoute,fillTiles,pickupPosition,type Route,ENDLESS} from '../worlds/routes'
 import {type Progress,type Recording,line,level} from './state'
+import {observatories} from '../worlds/observatories'
 import {artifactId,relics,relic} from '../worlds/hollows'
 import {adjacent,lane,twin} from '../worlds/topology'
 import {WorldStream,worldConnected,upcoming,type Span} from '../worlds/stream'
@@ -300,6 +301,8 @@ export class Session{
   c[24]=input.lookX;c[25]=input.lookZ;c[28]=+input.blink;c[30]=+input.reverse;c[38]=+input.launch
   this.environment(input)
   this.core.step(this.stream.count)
+  if((p[16]&16)&&s.observatories.includes(2))p[9]=Math.max(0,p[9]-1)
+  if((p[16]&256)&&s.observatories.includes(5))p[24]=c[22]
   if(input.flight&&p[24]>0&&s.mode!=='Sandbox'&&!p[6]){
    if(s.balances[0]>log(STEP))s.balances[0]=this.core.subtract(s.balances[0],log(STEP))
   }
@@ -311,7 +314,19 @@ export class Session{
   }
   if(p[16]&(4|16|64|256))this.notify('dash',undefined,this.position)
   if(p[16]&8){
-    if(r.blocks.some(b=>b.kind==='boost'&&dist(b.at,p)<4))this.shortcut=true
+    const pad=this.stream.support(p[38])
+    if(pad?.span===this.stream.current){
+      const source=r.blocks[pad.index]
+      if(source.tag==='return'&&source.target!==undefined){
+        const b=r.blocks[source.target]
+        const gravity=(24-rank(s,'feather')*0.65)*(s.variant===2?0.85:1)
+        const t=this.core.returnArc(b.at,gravity)
+        if(b.drift){
+          const wave=Math.sin(2*Math.PI*(this.time+t)/(b.period||4))
+          this.core.returnArc(b.at.map((v,i)=>v+wave*b.drift![i]) as Vec,gravity)
+        }
+      }else this.shortcut=true
+    }
     this.notify('boost',undefined,this.position)
   }
   this.crossing()
@@ -331,6 +346,7 @@ export class Session{
    const point=pickupPosition(r,tiles,i)
    if(Math.hypot(p[0]-point[0],p[2]-point[2])<1.53+0.3*level(s,'magnet')+0.32*relic(s,1)&&Math.abs(p[1]+0.86-point[1])<2.0){
     this.collected.add(i)
+    if(s.observatories.includes(4))p[11]=Math.max(0,p[11]-1)
     if(level(s,'battery'))p[24]=Math.min(c[22],p[24]+2)
     if(i===1&&r.condition==='cargo'){this.cargo=true;this.notify('press','Package secured')}
     this.notify('pickup',undefined,point)
@@ -357,6 +373,12 @@ export class Session{
     const type=artifactId(r.id),item=relics[type]
     this.refresh()
     this.notify('secret',item[0]+' found · '+item[2],this.position)
+   }
+   if(standing?.tag==='observatory'&&!s.observatories.includes(r.sector)&&dist(p,standing.at)<2.8){
+     s.observatories.push(r.sector)
+     const [,perk,description]=observatories[r.sector]
+     this.refresh()
+     this.notify('secret',perk+' · '+description,this.position)
    }
    if(!this.exploring&&p[6]===r.finish+1&&dist(p,this.finish)<=2.85)this.finishRun()
  }

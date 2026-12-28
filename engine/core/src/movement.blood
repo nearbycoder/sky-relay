@@ -13,6 +13,15 @@ priv fn timer(x: f64, dt: f64) -> f64 { std.num.max(0.0, x-dt) }
 // Movement and collision are evaluated at a fixed 120 Hz by the host.
 priv fn advance(mut p: [f64], c: [f64], tiles: [f64], dt: f64) {
     p[16] = 0.0
+    p[38] = 0.0
+    // A return pad uses a ballistic arc with the same fixed-step integrator.
+    // Keep hands free during the return. A fresh traversal action takes over.
+    if p[36] > 0.0 {
+        if c[2]+c[5]+c[6]+c[7]+c[23]+c[28]+c[30]+c[38] > 0.5 {
+            p[36] = 0.0
+            p[14] = 0.0
+        } else { p[36] = timer(p[36],dt) }
+    }
     let ground = p[6] > 0.0
     let start_y = p[1]
     let f = if ground { (p[6].to_u64()-1)*12 } else { tiles.len() }
@@ -163,16 +172,16 @@ priv fn advance(mut p: [f64], c: [f64], tiles: [f64], dt: f64) {
         action(mut p,8u32)
     }
     if p[10] <= 0.0 {
-        let gravity = if p[28] > 0.0 { -13.0 } else { c[16] }
+        let gravity = if p[36] > 0.0 { p[37] } else if p[28] > 0.0 { -13.0 } else { c[16] }
         p[4] = limit(p[4]-gravity*dt,-40.0,30.0)
         if c[23] > 0.0 && p[24] > 0.0 && !ground {
             p[24] = timer(p[24],dt)
             p[4] = approach(p[4],c[40],dt*46.0)
             flag(mut p,256u32)
-        } else if c[3] > 0.0 && c[15] > 0.0 && p[4] < -c[15] && p[29] == 0.0 {
+        } else if p[36] <= 0.0 && c[3] > 0.0 && c[15] > 0.0 && p[4] < -c[15] && p[29] == 0.0 {
             p[4] = -c[15]
             flag(mut p,512u32)
-        } else if wall && c[19] >= 2.0 && moving && p[4] < -0.55 {
+        } else if p[36] <= 0.0 && wall && c[19] >= 2.0 && moving && p[4] < -0.55 {
             p[4] = -0.55
             flag(mut p,8u32)
         }
@@ -227,6 +236,9 @@ priv fn advance(mut p: [f64], c: [f64], tiles: [f64], dt: f64) {
         }
     }
     if found > 0 {
+        if p[36] > 0.0 {
+            p[36]=0.0; p[14]=0.0; p[3]=0.0; p[5]=0.0
+        }
         p[1] = best
         p[19] = best
         p[6] = found.to_f64()
@@ -234,6 +246,7 @@ priv fn advance(mut p: [f64], c: [f64], tiles: [f64], dt: f64) {
         p[4] = 0.0
         let i = (found-1)*12
         if tiles[i+8] == 3.0 {
+            p[38]=found.to_f64()
             p[4] = 10.8*c[21]
             p[3] = tiles[i+9]
             p[5] = tiles[i+10]
@@ -248,9 +261,34 @@ priv fn advance(mut p: [f64], c: [f64], tiles: [f64], dt: f64) {
     p[27] = length(p[3],p[5])
 }
 
+// Solve the first downward crossing with the same gravity and terminal
+// speed as the controller, including the 1/120 s discretisation. A second
+// solve can target the predicted position of a drifting platform.
+@export("relay_return_arc")
+pub fn return_arc(mut p:[f64], tx:f64,ty:f64,tz:f64,gravity:f64,dt:f64) -> f64 {
+    if p.len()<39 || dt<=0.0 || gravity<=0.0 { return 0.0 }
+    let v=p[4]
+    let h=p[1]
+    for j in 0..720 {
+        v=std.num.max(-40.0,v-gravity*dt)
+        h+=dt*v
+        if v<0.0 && h<=ty {
+            let t=(j+1).to_f64()*dt
+            let vx=(tx-p[0])/t
+            let vz=(tz-p[2])/t
+            if length(vx,vz)>52.0 { return 0.0 }
+            p[3]=vx; p[5]=vz
+            p[14]=t+dt*2.0; p[36]=p[14]; p[37]=gravity
+            p[10]=0.0; p[29]=0.0; p[30]=0.0
+            return t
+        }
+    }
+    0.0
+}
+
 @export("relay_step")
 pub fn step(mut p: [f64], c: [f64], tiles: [f64], dt: f64) {
-    if p.len() >= 36 && c.len() >= 47 && dt > 0.0 && dt <= 0.02 { advance(mut p,c,tiles,dt) }
+    if p.len() >= 39 && c.len() >= 47 && dt > 0.0 && dt <= 0.02 { advance(mut p,c,tiles,dt) }
 }
 
 test "jump, early release, landing and platform carry" {

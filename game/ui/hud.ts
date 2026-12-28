@@ -13,6 +13,7 @@ export {control,key} from './button'
 import {pretty,type Options,type Action} from '../../engine/input'
 import {artifactId,relics} from '../../worlds/hollows'
 import {lane,twin} from '../../worlds/topology'
+import {observatories} from '../../worlds/observatories'
 import {getRoute,ENDLESS} from '../../worlds/routes'
 import {sectors} from '../../worlds/climate'
 export function currency(id:number,size=21){return id===0?crystal(size):icon(icons[id],size,'currency c'+id)}
@@ -58,6 +59,7 @@ export class Hud{
    </div>
    <div class="world-label" id="target"></div>
    <div class="world-label" id="nook-label"></div>
+   <div class="world-label" id="tower-label"></div>
    <div class="world-label" id="anchor-label"></div>
    <div class="world-label side-label" id="fork-left"></div><div class="world-label side-label" id="fork-right"></div>
    <div class="world-label" id="pad-label"></div>
@@ -110,6 +112,7 @@ export class Hud{
    if(a)e.innerHTML='<div>'+currency(a.r.resource,15)+' '+a.r.name+'</div><i></i>'
   }
   $('#anchor-label').innerHTML='<div>'+icon('cable',14)+' Grapple '+control(o,'grapple')+'</div><i></i>'
+  $('#tower-label').innerHTML='<div>'+icon('radio-tower',15)+' '+observatories[r.sector][0]+'</div><i></i>'
   $('#nook-label').innerHTML='<div>'+icon('sparkles',15)+' '+relics[artifactId(r.id)][0]+'</div><i></i>'
   const ability=(id:string,name:string,action:Action,symbol:string)=>rank(s,id)?`<div data-ability="${id}">${icon(symbol,19)}${name} ${control(o,action)}</div>`:''
   $('#abilities').innerHTML=ability('double','Double jump','jump','chevrons-up')+ability('dash','Dash','dash','fast-forward')+ability('hook','Grapple','grapple','cable')+ability('flight','Fly','flight','rocket')
@@ -153,6 +156,14 @@ export class Hud{
     const extra=modeHint(s)
     $('#mode-hint').textContent=extra;$('#mode-hint').hidden=!extra
     $('#rate').title=activeLines(s)+' active production networks'
+    if(r.id<80&&r.id%10===9&&s.discoveries.includes(r.id)){
+     const b=r.blocks[p[6]-1]
+     const onTower=b&&['ascent','observatory','hollow'].includes(b.tag||'')
+     const text=s.observatories.includes(r.sector)?'Step onto the return pad to fly to the switch.':'Follow the outer steps up to '+observatories[r.sector][0]+'.'
+     const hint=this.element.querySelector<HTMLElement>('#objective span:last-child')
+     if(hint&&onTower){hint.dataset.original??=hint.textContent??'';hint.textContent=text}
+     else if(hint&&hint.dataset.original&&p[6]){hint.textContent=hint.dataset.original;delete hint.dataset.original}
+    }
     if(g.receipt){
       const deploy=this.element.querySelector<HTMLButtonElement>('[data-act=fastdeploy]')
       if(deploy)deploy.disabled=s.balances[0]<deployCost(g.core,s,0)||population(s)>=capacity(s)
@@ -176,6 +187,9 @@ export class Hud{
   const vault=r.blocks.find(b=>b.tag==='hollow')
   if(vault)loc('#nook-label',view.project(vault.at,2.85),!s.discoveries.includes(r.id)&&(rank(s,'finder')>0||dist(p,vault.at)<9)&&!o.minimal)
   else $('#nook-label').hidden=true
+  const tower=r.blocks.find(b=>b.tag==='observatory')
+  if(tower)loc('#tower-label',view.project(tower.at,3.77),!s.observatories.includes(r.sector)&&!o.minimal&&(s.discoveries.includes(r.id)||rank(s,'finder')>0))
+  else $('#tower-label').hidden=true
   if(g.activeAnchor!==-1&&r.anchors[g.activeAnchor])loc('#anchor-label',view.project(r.anchors[g.activeAnchor],1.43),!o.minimal)
   else $('#anchor-label').hidden=true
   if(lane(r.id)){

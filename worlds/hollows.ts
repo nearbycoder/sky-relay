@@ -1,3 +1,4 @@
+import {addObservatory} from './observatories'
 import type {Progress} from '../game/state'
 import {type Vec,log} from '../engine/core'
 import type {Platform,Route} from './routes'
@@ -46,11 +47,13 @@ export function hollow(r:Route){
  }
  const pos:Vec=[x+sign*(dx+4.5),y+(motif===3?4.12:0.93),z+dir*(motif===3?-6.62:6.3)]
  landing(pos,6.07,'hollow')
- const target=r.blocks[Math.min(r.finish-1,Math.ceil(r.finish*0.66))].at
+ const index=Math.min(r.finish-1,Math.ceil(r.finish*0.66))
+ const target=r.blocks[index].at
  const exit:Vec=[pos[0]-sign*3.76,pos[1]+0.29,pos[2]+dir*1.78]
  const flight=(10.8+Math.sqrt(Math.max(0.25,10.8**2-48*(target[1]-exit[1]))))/24
  const vx=(target[0]-exit[0])/flight,vz=(target[2]-exit[2])/flight
  if(Math.hypot(vx,vz)<35&&Math.hypot(exit[0]-(x+sign*dx),exit[2]-(z+dir*2.22))>3.9)
-   landing(exit,2.44,'return',{kind:'boost',force:[vx,vz]})
+   landing(exit,2.44,'return',{kind:'boost',target:index,force:[vx,vz]})
+ addObservatory(r,pos,sign,motif===3?-dir:dir)
  return r
 }

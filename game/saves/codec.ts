@@ -96,6 +96,9 @@ export function decode(c:Core,raw:string):Progress{
       (k<DAILY||k===src.route)&&(key!=='discoveries'||k<80),'station')
    s[key]=ids
  }
+ const towers=src.observatories??[]
+ valid(Array.isArray(towers)&&towers.length<=8&&towers.every(n=>integer(n,0,7)),'observatories')
+ s.observatories=Array.from(new Set(towers))
  valid(s.opened.includes(src.route),'active station');readRoute(src.route);s.route=src.route
  if(s.mode==='Custom')valid(s.route===CUSTOM+s.challenge.seed,'custom seed')
  else if(s.mode==='Daily Network')valid(s.route===specialId(s.day),'daily seed')

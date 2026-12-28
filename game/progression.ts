@@ -2,6 +2,7 @@ import {type Core,log,ZERO} from '../engine/core'
 import {adjacent,paths,junction} from '../worlds/topology'
 import {relic} from '../worlds/hollows'
 import {getRoute,ENDLESS} from '../worlds/routes'
+import {observatories} from '../worlds/observatories'
 import {sectors} from '../worlds/climate'
 import {type Progress,level,newGame,population} from './state'
 import {unlockedWorlds,rank,skills} from './economy/upgrades'
@@ -69,6 +70,7 @@ export function ascend(c:Core,s:Progress){
  fresh.history=[...s.history,{time:Date.now(),cores:reward,routes:Object.keys(s.lines).length}]
  fresh.balances[4]=c.add(s.balances[4],log(reward))
  fresh.earned[4]=c.add(s.earned[4],log(reward))
+ fresh.observatories=s.observatories.slice()
  fresh.discoveries=s.discoveries.slice();fresh.orbits=s.orbits;fresh.variant=(s.variant+1)%3;fresh.medals=[...s.medals]
  for(const k of skills)if(k.branch==='Prestige'&&level(s,k.id))fresh.skills[k.id]=level(s,k.id)
  grants(fresh)
@@ -84,6 +86,7 @@ export function ascend(c:Core,s:Progress){
  return true
 }
 export function grants(s:Progress){
+ if(s.observatories.includes(7)){s.skills.hook=1;s.skills.glide=1;s.skills.flight=1}
  if(s.orbits){s.skills.dash=1;s.skills.memory=1;s.skills.survey=1}
  if(level(s,'boots')||s.orbits){s.skills.double=1;s.skills.sprint=1}
  if(level(s,'headstart')||s.orbits){
@@ -94,6 +97,7 @@ export function grants(s:Progress){
 export function rekindle(s:Progress){
  if(s.mode!=='Campaign'||!s.done||s.history.length<3*(1+s.orbits))return false
  const fresh=newGame()
+ fresh.observatories=s.observatories.slice()
  fresh.discoveries=s.discoveries.slice();fresh.orbits=s.orbits+1;fresh.variant=(s.variant+2)%3;fresh.history=s.history.slice()
  fresh.medals=s.medals.slice()
  for(const k of skills)if(k.branch==='Prestige'&&level(s,k.id))fresh.skills[k.id]=level(s,k.id)
@@ -118,6 +122,7 @@ export function achievements(s:Progress){
   'Run eight lines together','Clear an endless route','Edit a route command','Link two production lines','Record 50 routes','Recover from 10 falls'
  ][i]}))
  sectors.forEach((sector,i)=>{
+   out.push({key:'tower'+i,name:observatories[i][0],done:s.observatories.includes(i),note:'Climb to the observatory in '+sector.name})
    out.push({key:'sec'+i,name:sector.name,done:routesIn(s,i)===10,note:'Activate all ten relays in this sector'})
    for(let j=0;j<10;j++){
      const id=i*10+j

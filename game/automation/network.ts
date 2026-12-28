@@ -45,7 +45,7 @@ export function performanceFor(c:Core,s:Progress,id:number,l:Line,type:number){
  const u=couriers[type], r=getRoute(id)
  const pace=u.speed*(1+rank(s,'drive')*0.15)
  const plan=schedule(s,l),wait=0
- const recall=(type===7?0.1:1.3-rank(s,'recall')*0.12)*(0.94**relic(s,12))
+ const recall=(type===7?0.1:1.3-rank(s,'recall')*0.12)*(0.94**relic(s,12))*(s.observatories.includes(6)?0.5:1)
  const cycle=c.cycle(plan.seconds,pace,wait,recall)
  const conditional=[l.best.seconds<6?1.25:1,r.blocks[r.finish].at[1]>=6?1.8:1,l.best.shortcut?2:1,r.blocks.length>=10?1.8:1,r.resource===2?1.7:1,1,1+(s.works[id]?.length||0)*0.25,1][type]
  const mix=l.fleet.filter(n=>n>0).length
@@ -62,7 +62,7 @@ export function compute(c:Core,s:Progress){
  let linked=0
  const groups=Object.entries(s.lines)
  for(const [id,l] of groups){
-   if(l.active&&l.best.seconds<=getRoute(+id).par&&l.fleet.some((v,i)=>v>0&&allowed(s,l,i)))linked++
+   if(l.active&&(s.observatories.includes(3)||l.best.seconds<=getRoute(+id).par)&&l.fleet.some((v,i)=>v>0&&allowed(s,l,i)))linked++
  }
  const synch=linked<2?0:log(1+0.12*relic(s,7)+0.1*rank(s,'sync')*Math.min(8,linked))
  for(const [key,l] of groups){

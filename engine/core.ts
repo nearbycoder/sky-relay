@@ -79,6 +79,12 @@ export class Core{
    this.lib.relay_layout(input.byteOffset,input.length,result.byteOffset,result.length,sector,bend,seed)
    return [...result].map(n=>+n.toFixed(4))
  }
+ observatory(sector:number){
+   const points=this.view(32500,5*17)
+   const rows=this.lib.relay_observatory(points.byteOffset,points.length,sector)
+   if(rows<10||rows>17)throw Error('Unknown observatory')
+   return Array.from(points.subarray(0,rows*5),v=>+v.toFixed(4))
+ }
  connect(data:number[],depth:number,rise:number,lane:number,shape:number,base:number){
    const points=this.view(32500,data.length);points.set(data)
    this.lib.relay_connect(points.byteOffset,data.length,depth,rise,lane,shape,base)
@@ -98,6 +104,9 @@ export class Core{
  away(delta:number,rank:number,storage:number){return this.lib.relay_away(delta,rank,storage)}
  step(count:number){
    this.lib.relay_step(this.player.byteOffset,40,this.controls.byteOffset,48,this.tiles.byteOffset,count*12,STEP)
+ }
+ returnArc(target:Vec,gravity:number){
+   return this.lib.relay_return_arc(this.player.byteOffset,this.player.length,...target,gravity,STEP)
  }
  private path(points:readonly number[]){
    if(points.length>this.trace.length)throw Error('Route exceeds recording capacity')

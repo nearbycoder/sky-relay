@@ -147,7 +147,7 @@ export class Commands{
   if(a==='legacy'){p.branch='Prestige';this.show('upgrades');return}
   if(a==='ascend'||a==='rekindle'){
    const high=a==='rekindle',cores=ascension(g.core,s)
-   this.ask({title:high?'Light another sun?':'Ascend for '+cores+' Cores?',copy:'Your local wallets, standard skills, lines, structures, caches and map reset. You keep Cores, permanent skills, hidden hardware, awards and Ascension history. '+(high?'Archived routes also reset. Your new sun grants permanent travel gear and 20× output.':'Active startup perks apply to the next world. You gain a permanent 3× multiplier.'),
+   this.ask({title:high?'Light another sun?':'Ascend for '+cores+' Cores?',copy:'Your local wallets, standard skills, lines, structures, caches and map reset. You keep Cores, permanent skills, hidden hardware, observatory upgrades, awards and Ascension history. '+(high?'Archived routes also reset. Your new sun grants permanent travel gear and 20× output.':'Active startup perks apply to the next world. You gain a permanent 3× multiplier.'),
     action:high?'Rekindle':'Ascend',accept:async()=>{
      if(!await store.save(s,true))return
      if(high?rekindle(s):ascend(g.core,s)){

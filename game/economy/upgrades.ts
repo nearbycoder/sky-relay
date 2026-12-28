@@ -139,7 +139,7 @@ export function configure(s:Progress,c:View,speedCap=0){
  c[9]=10.3*(1+n('spring')*0.04)+relic(s,2)*0.14
  c[10]=57+n('response')*8;c[11]=22+n('air')*3.8+n('aero')*12
  c[12]=n('double')+n('triple')+n('vault')
- c[13]=n('dash')+n('reserve')
+ c[13]=n('dash')*(s.observatories.includes(0)?2:1)+n('reserve')
  c[14]=21+relic(s,9)*0.9+1.5*n('thruster')
  c[15]=n('glide')?3.6-n('loft')*0.3-relic(s,8)*0.13:0
  c[16]=24-n('feather')*0.65

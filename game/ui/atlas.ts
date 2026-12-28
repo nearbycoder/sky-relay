@@ -5,6 +5,7 @@ import {getRoute,ENDLESS,DAILY} from '../../worlds/routes'
 import {lane,junction} from '../../worlds/topology'
 import {relic,relics,groves,artifactId} from '../../worlds/hollows'
 import {ascension,achievements,bestCount,gate,routesIn} from '../progression'
+import {observatories} from '../../worlds/observatories'
 import {orbitCost} from '../modes'
 import {resources,population,level} from '../state'
 import {unlockedWorlds} from '../economy/upgrades'
@@ -93,7 +94,7 @@ export class Atlas{
    const history=s.history.length
    const pay=ascension(this.g.core,s)
    const variants=['Normal gravity','Triple Matter on courier routes','Low gravity and 5× shortcut loads']
-   const keep=['Cores, hardware, awards and permanent skills',level(s,'boots')||s.orbits?'Sprint and Double jump':'',s.mode==='Campaign'&&level(s,'archive')?'First line and '+level(s,'archive')*2+' Runners':'',level(s,'headstart')?'Seed capital':''].filter(Boolean)
+   const keep=['Cores, hardware, observatory upgrades, awards and permanent skills',level(s,'boots')||s.orbits?'Sprint and Double jump':'',s.mode==='Campaign'&&level(s,'archive')?'First line and '+level(s,'archive')*2+' Runners':'',level(s,'headstart')?'Seed capital':''].filter(Boolean)
    body=stats([['Routes',Object.keys(s.lines).length],['Under par',bestCount(s)],['Time in motion',duration(s.seconds)],['Hidden upgrades',s.discoveries.length+' / 80']])+
    `<div class="line"><div class="spread"><div><span class="label">Ascension ${history+1}</span><h3>Send the light home</h3></div>${cost(log(pay),4,o)}</div>
     <p>Reach four districts and earn 100K Energy to ascend. Each Ascension triples all future deliveries. Find more beacons and finish under par for extra Cores.</p>
@@ -108,6 +109,12 @@ export class Atlas{
     body=notice('Follow the outlying diamonds. Small paths lead to workshops hidden among cliffs and machines. Each find adds a permanent rank, even across Ascensions.','sparkles')+'<div class="skillgrid">'+relics.map(([name,symbol,note],id)=>{
      const count=relic(s,id)
      return `<div class="skill ${count?'bought':''}"><div class="row"><span class="badge">${icon(count?symbol:'lock',21)}</span><div><small>${groves[Math.floor(id/2)]} · ${count}/5</small><h3>${count?name:'Undiscovered'}</h3></div></div><p>${count?note:'Explore '+sectors[Math.floor(id/2)].name+'.'}</p></div>`
+    }).join('')+'</div>'
+    body+='<h3 class="subhead">Observatories · '+s.observatories.length+' / 8</h3>'+
+    notice('At the last workshop in each district, look up. Climb the winding path to claim a permanent upgrade. The roof pad sends you back to the main switch.','radio-tower')+
+    '<div class="skillgrid">'+observatories.map(([place,title,detail,symbol],id)=>{
+      const found=s.observatories.includes(id),source=getRoute(id*10+9)
+      return '<div class="skill '+(found?'bought':'')+'"><div class="row"><span class="badge">'+icon(found?symbol:'lock',21)+'</span><div><small>'+place+'</small><h3>'+(found?title:source.name)+'</h3></div></div><p>'+(found?detail:'Search the workshop in '+sectors[id].name+'.')+'</p></div>'
     }).join('')+'</div>'
   }else{
    const a=achievements(s)

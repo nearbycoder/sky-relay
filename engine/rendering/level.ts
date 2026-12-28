@@ -174,7 +174,7 @@ export class Course{
  tick(t:number,g:Session,camera:T.Camera,follow:boolean,span:Span){
    const tiles=span.tiles,r=span.r,active=g.route.id===r.id
    const [ox,oy,oz]=span.offset
-   this.equipment.tick(t,g)
+   this.equipment.tick(t,g,span.offset)
    if(this.cache)this.cache.visible=!g.state.secrets.includes(r.id)
    this.activeSwitch.color.setHex(active&&g.switched?0x37ffd1:0xff8200)
    for(const {index,indicator} of this.phases){

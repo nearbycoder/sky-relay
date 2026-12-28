@@ -20,7 +20,7 @@ export const components=[
 ]
 export const grades=['Mk I','Mk II','Mk III']
 export const component=(id:string)=>components.find(c=>c.id===id)
-export const buildLimit=(s:Progress)=>s.mode==='Sandbox'?32:4+rank(s,'permits')*2
+export const buildLimit=(s:Progress)=>s.mode==='Sandbox'?32:4+rank(s,'permits')*2+(s.observatories.includes(1)?2:0)
 export const rating=(s:Progress,id:number,key:string)=>(s.works[id]||[]).reduce((a,b)=>a+(b.key===key?b.rank:0),0)
 export const globalRating=(s:Progress,key:string)=>Object.keys(s.works).reduce((a,k)=>a+rating(s,+k,key),0)
 function fixedCapacity(s:Progress) {

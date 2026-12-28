@@ -84,6 +84,7 @@ export class Viewport{
  private ray=new T.Ray()
  private blocker=new T.Box3()
  private hit=new T.Vector3()
+ private chest=new T.Vector3()
  private constructor(public canvas:HTMLCanvasElement,public render:Backend,public lib:Library,public options:VisualSettings){
    this.scene.add(this.light,this.light.target,this.ambient)
    this.light.shadow.radius=2.48;this.light.shadow.blurSamples=12
@@ -255,6 +256,8 @@ export class Viewport{
    this.sky.tick(this.camera)
    this.land.tick(t,paused?0:dt,!!g.line)
    this.world.tick(g,t,paused?0:dt,this.camera,this.network||this.options.trails,this.freeCamera)
+   this.chest.set(pos[0],pos[1]+1.12,pos[2])
+   this.lib.sight.resolve(this.stage,this.camera,this.chest,this.freeCamera)
    this.fx.tick(t)
    this.lights.render(this.options.quality)
    this.lastSecond+=dt;this.fpsCount++

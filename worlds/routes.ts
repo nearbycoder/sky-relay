@@ -3,7 +3,7 @@ import {hollow} from './hollows'
 import {connect,lane} from './topology'
 import {books,currencies,payouts} from './itineraries'
 export type Kind='start'|'deck'|'finish'|'lift'|'belt'|'boost'|'secret'|'wall'|'rail'|'field'|'phase'|'plate'|'build'
-export interface Platform {at:Vec; size:[number,number]; kind:Kind; drift?:Vec;period?:number;force?:[number,number]; hazard?:boolean; tag?:string}
+export interface Platform {at:Vec; size:[number,number]; kind:Kind; drift?:Vec;period?:number;force?:[number,number]; hazard?:boolean; tag?:string; target?:number}
 export interface Route {
  id:number; name:string; sector:number; par:number; pay:number; resource:number
  blocks:Platform[]; finish:number; pickups:Vec[]; anchors:Vec[]

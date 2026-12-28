@@ -171,6 +171,7 @@ export class District{
      live.put(pebble,...p,0.27,0.27,0.27,glow,0,0,0,false)
     }
    }
+   for(const part of this.moving)if(part.obj instanceof T.Mesh)lib.sight.rotor(part.obj)
    this.power.visible=false
    batch.bake(parent);live.bake(this.power)
  }

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {Sightline} from './sight'
 import { SurfaceLibrary,enamel,translucent } from './light'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import {type Vec,random} from '../core'
@@ -44,6 +45,7 @@ export const unitPanel=new T.PlaneGeometry(1,1)
 export const shaft=new T.CylinderGeometry(0.43,0.5,1,9,1)
 export const disc=new T.CylinderGeometry(0.5,0.5,1,42)
 export class Library{
+ sight=new Sightline()
  models=new Map<string,T.BufferGeometry>()
  batchMaterials=new Map<string,T.Material>()
  skin=enamel()
@@ -105,6 +107,7 @@ export class Batch{
    for(let j=0;j<list.length;j++){group.setMatrixAt(j,list[j]);group.setColorAt(j,color[j])}
    group.castShadow=shadow;group.receiveShadow=shadow;group.computeBoundingSphere()
    parent.add(group)
+   this.lib.sight.track(parent,group,list)
   }
   this.groups.clear()
  }
@@ -151,6 +154,7 @@ const shared=new Set<T.BufferGeometry>([shaft,pebble,rect,unitPanel,disc])
 export function disposeTree(node:T.Object3D,lib:Library,keep:Set<T.Material>=new Set()){
  const geos=new Set(lib.models.values()),mats=new Set<T.Material>(),sharedMaterials=new Set(lib.batchMaterials.values())
  node.traverse(o=>{
+   lib.sight.release(o)
    if(o instanceof T.Mesh||o instanceof T.Line||o instanceof T.Points||o instanceof T.Sprite){
      if(o instanceof T.InstancedMesh)o.dispose()
      if(!(o instanceof T.Sprite)&&!shared.has(o.geometry)&&!geos.has(o.geometry))o.geometry.dispose()
