@@ -1,0 +1,62 @@
+// Sky Relay • source for both the game mesh library and the offline turntable.
+namespace bloodshot.skyrelay
+
+priv fn v(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x,y,z) }
+priv fn t(x: f32, y: f32, z: f32) -> bloodshot.Transform3D { bloodshot.Transform3D.at(v(x,y,z)) }
+priv fn roll(m: bloodshot.Transform3D, a: f32) -> bloodshot.Transform3D { m.rotated_about(v(0.0,0.0,1.0),a) }
+priv fn color(n: u32) -> bloodshot.V3 {
+    bloodshot.V3.srgb(((n>>16u32)&255u32).to_u8(),((n>>8u32)&255u32).to_u8(),(n&255u32).to_u8())
+}
+priv const WHITE: u32 = 0xfff6df
+priv const NAVY: u32 = 0x182940
+priv const INK: u32 = 0x09172b
+priv const STEEL: u32 = 0x52627a
+priv const GREY: u32 = 0xabbcc3
+priv const ORANGE: u32 = 0xff8709
+priv const SUN: u32 = 0xffba19
+priv const SCARF: u32 = 0xf04412
+priv const LIGHT: u32 = 0x27efff
+priv const MINT: u32 = 0x28d4b1
+priv const PALE: u32 = 0xe6f4ed
+priv const TAU: f32 = 6.2831853
+priv const HALF: f32 = 1.57079633
+
+@derive(Copy)
+priv struct Kit {
+    panel: bloodshot.MeshId
+    core: bloodshot.MeshId
+    box: bloodshot.MeshId
+    soft: bloodshot.MeshId
+    ball: bloodshot.MeshId
+    disk: bloodshot.MeshId
+    tube: bloodshot.MeshId
+    hoop: bloodshot.MeshId
+    gem: bloodshot.MeshId
+    spike: bloodshot.MeshId
+    sweep: bloodshot.MeshId
+    silk: bloodshot.MeshId
+    asset: u64
+    samples: u32
+}
+
+priv fn paint(mut s: bloodshot.Scene3D, id: bloodshot.MeshId, m: bloodshot.Transform3D, tint: u32) {
+    let gloss = tint == INK || tint == STEEL
+    let lum = if tint == LIGHT { color(tint).mul(2.35) } else { v(0.0,0.0,0.0) }
+    s.instance(id,m,bloodshot.Material3D {
+        albedo: color(tint), roughness: if gloss { 0.26 } else { 0.43 }
+        clearcoat: if tint == INK { 0.84 } else { 0.18 }
+        metallic: if gloss { 0.24 } else { 0.03 }, emission: lum, grain: .Enamel
+    })
+}
+priv fn part(mut s: bloodshot.Scene3D, base: bloodshot.Transform3D, id: bloodshot.MeshId,
+             at: bloodshot.Transform3D, w: f32, h: f32, d: f32, tint: u32) {
+    paint(mut s,id,base.compose(at.scaled(w,h,d)),tint)
+}
+priv fn p(r: f32, h: f32) -> bloodshot.Profile3D { bloodshot.profile3d(r,h) }
+priv fn cylinder(n: u64) -> bloodshot.Mesh3D {
+    bloodshot.Mesh3D.lathe([p(0.0,-0.5),p(0.46,-0.5),p(0.5,-0.455),p(0.5,0.455),p(0.46,0.5),p(0.0,0.5)],n)
+}
+priv fn band(radius: f32, y: f32, a: f32) -> bloodshot.Transform3D {
+    t(radius*std.f32.sin(a),y,radius*std.f32.cos(a)).yaw(a)
+}
+priv fn side(j: u64) -> f32 { if j == 0 { -1.0 } else { 1.0 } }

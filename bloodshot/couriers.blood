@@ -1,0 +1,53 @@
+priv fn courier(k: Kit, mut s: bloodshot.Scene3D, m: bloodshot.Transform3D, kind: u64) {
+    let paints = [SUN,MINT,0xfd7646u32,0x67b1ffu32,0xf7a338u32,0xa490ffu32,0xff687cu32,0x83f5efu32]
+    let hue = paints[kind%8]
+    let main = m.compose(t(0.0,0.0,0.0).scaled(if kind==4 { 1.32 } else { 1.0 },1.0,1.0))
+    part(mut s,main,k.soft,t(0.0,0.0,0.0),0.86,0.703,0.748,hue)
+    part(mut s,main,k.soft,t(0.0,0.019,0.221),0.727,0.555,0.369,NAVY)
+    part(mut s,main,k.soft,t(0.0,0.022,0.275),0.672,0.487,0.292,INK)
+    part(mut s,main,k.soft,t(0.0,-0.03,-0.319),0.669,0.441,0.205,NAVY)
+    part(mut s,main,k.box,t(0.0,0.034,-0.421),0.422,0.071,0.026,LIGHT)
+    part(mut s,main,k.disk,t(0.0,-0.323,0.0),0.466,0.187,0.483,STEEL)
+    part(mut s,main,k.disk,t(0.0,-0.421,0.0),0.331,0.06,0.331,LIGHT)
+    if kind == 0 || kind == 1 || kind == 6 {
+        part(mut s,main,k.core,roll(t(0.054,0.433,0.0),-0.27),0.039,0.26,0.039,INK)
+        part(mut s,main,k.ball,t(0.093,0.57,0.0),0.117,0.117,0.117,hue)
+    }
+    for j in 0..2 {
+        let d = side(j)
+        part(mut s,main,k.soft,t(d*0.132,0.025,0.422),0.074,0.156,0.033,LIGHT)
+        part(mut s,main,k.disk,roll(t(d*0.418,-0.015,0.0),HALF),0.31,0.115,0.31,NAVY)
+        let joint = main.compose(t(d*0.457,0.0,0.0))
+        if kind == 0 || kind == 3 {
+            let span = if kind == 0 { 0.395f32 } else { 0.856f32 }
+            part(mut s,joint,k.box,roll(t(d*span*0.422,0.091,-0.061).yaw(d*0.42),d*0.39),span,0.091,0.289,WHITE)
+            part(mut s,joint,k.box,roll(t(d*span*0.845,0.172,-0.139).yaw(d*0.42),d*0.39),0.107,0.075,0.281,hue)
+            if kind == 3 {
+                part(mut s,joint,k.tube,t(d*0.481,-0.016,-0.071).pitch(HALF),0.163,0.418,0.163,NAVY)
+                part(mut s,joint,k.tube,t(d*0.481,-0.016,-0.278).pitch(HALF),0.123,0.067,0.123,LIGHT)
+            }
+        } else if kind == 1 || kind == 6 {
+            part(mut s,joint,k.box,roll(t(d*0.131,-0.115,0.034),d*0.5),0.133,0.482,0.152,STEEL)
+            part(mut s,joint,k.box,t(d*0.23,-0.351,0.072),0.222,0.159,0.231,hue)
+            for l in 0..2 {
+                part(mut s,joint,k.box,roll(t(d*0.23+side(l)*0.099,-0.433,0.1),side(l)*0.24),0.063,0.205,0.109,WHITE)
+            }
+            if kind == 6 { part(mut s,joint,k.box,t(-d*0.25,0.348,0.045),0.503,0.086,0.87,WHITE) }
+        } else if kind == 2 {
+            part(mut s,joint,k.tube,t(d*0.103,-0.14,-0.065).pitch(0.36),0.319,0.53,0.319,hue)
+            part(mut s,joint,k.tube,t(d*0.103,-0.406,-0.165).pitch(0.36),0.362,0.126,0.362,NAVY)
+            part(mut s,joint,k.tube,t(d*0.103,-0.485,-0.194).pitch(0.36),0.237,0.04,0.237,LIGHT)
+        } else if kind == 4 {
+            part(mut s,joint,k.box,t(d*0.115,0.0,-0.05),0.246,0.712,0.823,NAVY)
+            part(mut s,joint,k.box,t(d*0.121,0.0,0.0),0.265,0.51,0.857,hue)
+            part(mut s,joint,k.box,t(d*0.12,0.0,0.433),0.209,0.126,0.047,WHITE)
+        } else {
+            part(mut s,joint,k.hoop,roll(t(d*0.15,0.02,0.0),HALF),0.747,0.72,0.747,hue)
+            part(mut s,joint,k.gem,t(d*0.171,0.0,0.0),0.252,0.576,0.252,LIGHT)
+        }
+    }
+    if kind == 5 || kind == 7 {
+        part(mut s,main,k.hoop,t(0.0,0.452,0.0),0.724,0.425,0.724,hue)
+        if kind == 7 { part(mut s,main,k.hoop,t(0.0,0.0,-0.2).pitch(HALF),1.498,0.67,1.498,LIGHT) }
+    }
+}

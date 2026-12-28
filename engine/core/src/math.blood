@@ -1,0 +1,27 @@
+namespace relay
+
+// Zero is represented by -1e30. Other amounts are base-10 logarithms.
+// Never expand the larger operand, even when production reaches 1e10000.
+priv const ZERO: f64 = -1.0e30
+
+priv fn sum_log(a: f64, b: f64) -> f64 {
+    let hi = std.num.max(a, b)
+    let lo = std.num.min(a, b)
+    if lo < hi - 17.0 || hi <= ZERO { return hi }
+    hi + std.f64.log10(1.0 + std.f64.pow(10.0, lo - hi))
+}
+
+@export("relay_plus")
+pub fn plus(a: f64, b: f64) -> f64 { sum_log(a,b) }
+
+@export("relay_minus")
+pub fn minus(a: f64, b: f64) -> f64 {
+    if a <= b + 0.000000000001 { return ZERO }
+    if b < a - 17.0 { return a }
+    a + std.f64.log10(1.0 - std.f64.pow(10.0, b - a))
+}
+
+test "addition beyond normal floating point range" {
+    assert (sum_log(4000.0, 4000.0) - 4000.301029995664).abs() < 0.00000001
+    assert sum_log(ZERO,ZERO) == ZERO
+}

@@ -1,0 +1,121 @@
+namespace relay
+
+// Traces are sampled from simulation time, never a wall clock. Each knot is
+// [seconds,x,y,z,command]. A return capsule takes the load back to the source.
+priv fn check_trace(path: [f64], x: f64, y: f64, z: f64, seconds: f64, max_speed: f64) -> i32 {
+    if path.len()%5 != 0 || path.len() < 15 || path.len() > 24000 { return 1 }
+    if seconds < 0.3 || seconds > 300.0 || max_speed <= 0.0 { return 2 }
+    if path[0] != 0.0 || path[1].abs() > 5.5 || path[2].abs() > 1.0 || path[3].abs() > 6.0 { return 3 }
+    for j in 0..(path.len()/5) {
+        let i = j*5
+        for k in 0..5 {
+            let n = path[i+k]
+            if !std.f64.is_finite(n) || n.abs() > 8192.0 { return 4 }
+        }
+        if j == 0 { continue }
+        let dt = path[i] - path[i-5]
+        if dt <= 0.0 || dt > 0.26 { return 5 }
+        let dx = path[i+1] - path[i-4]
+        let dy = path[i+2] - path[i-3]
+        let dz = path[i+3] - path[i-2]
+        let reach = max_speed * dt + 0.12
+        if dx*dx+dz*dz > reach*reach || dy.abs() > (45.0*dt + 1.15) { return 6 }
+    }
+    let last = path.len()-5
+    if (path[last]-seconds).abs() > 0.01 { return 7 }
+    let ax = path[last+1]-x
+    let az = path[last+3]-z
+    if ax*ax + az*az > 10.25 || (path[last+2]-y).abs() > 1.7 { return 8 }
+    0
+}
+
+@export("relay_validate")
+pub fn validate(path: [f64], x: f64, y: f64, z: f64, seconds: f64, max_speed: f64) -> i32 {
+    check_trace(path,x,y,z,seconds,max_speed)
+}
+
+// Delay nodes affect both visible paths and the analytical time denominator.
+// Binary search avoids sequential scans of long tracks by every instance.
+@export("relay_sample")
+pub fn sample(path: [f64], t: f64, mut result: [f64]) {
+    if path.len() < 10 || result.len() < 8 { return }
+    let lo = 0u64
+    let hi = path.len()/5-1
+    while hi > lo+1 {
+        let mid = (lo+hi)/2
+        if path[mid*5] <= t { lo = mid } else { hi = mid }
+    }
+    let a = lo*5
+    let b = hi*5
+    let u = std.num.clamp((t-path[a])/std.num.max(0.0001,path[b]-path[a]),0.0,1.0)
+    for k in 0..3 {
+        let d = path[b+1+k]-path[a+1+k]
+        result[k] = path[a+1+k]+d*u
+        result[k+3] = d
+    }
+    result[6] = path[a+4]
+    result[7] = lo.to_f64()
+}
+
+priv fn duration(seconds: f64, pace: f64, wait: f64, recall: f64) -> f64 {
+    std.num.max(0.1,seconds/std.num.max(0.05,pace)+wait+recall)
+}
+
+@export("relay_cycle")
+pub fn cycle(seconds: f64, pace: f64, wait: f64, recall: f64) -> f64 {
+    duration(seconds,pace,wait,recall)
+}
+
+priv fn output(count: f64, load_log: f64, period: f64, efficiency: f64) -> f64 {
+    if count < 1.0 || efficiency <= 0.0 || period <= 0.0 { return -1.0e30 }
+    load_log + std.f64.log10(count*efficiency/period)
+}
+
+@export("relay_rate")
+pub fn rate(count: f64, load_log: f64, period: f64, efficiency: f64) -> f64 {
+    output(count,load_log,period,efficiency)
+}
+
+// Fixed-rate revenue is accrued continuously, including fractions of a trip.
+// Integrating a time interval at once is equivalent to advancing tick by tick.
+@export("relay_accrue")
+pub fn accrue(mut wallets: [f64], rates: [f64], seconds: f64) {
+    if seconds <= 0.0 || !std.f64.is_finite(seconds) { return }
+    let delta = std.f64.log10(seconds)
+    for i in 0..std.num.min(wallets.len(),rates.len()) {
+        if rates[i] > -1.0e29 { wallets[i] = plus(wallets[i],rates[i]+delta) }
+    }
+}
+
+@export("relay_price")
+pub fn price(base: f64, growth: f64, level: f64, reduction: f64) -> f64 {
+    std.f64.log10(base*reduction) + level * std.f64.log10(growth)
+}
+
+@export("relay_reward")
+pub fn reward(amount: f64, charges: f64, time: f64, target: f64, mult_log: f64) -> f64 {
+    let bonus = 1.0 + 0.4*std.num.clamp(target/std.num.max(0.2,time)-1.0,0.0,1.5)
+    std.f64.log10((amount+charges)*bonus)+mult_log
+}
+
+@export("relay_excess")
+pub fn excess(peak: f64, worlds: f64, mastered: f64, level: f64) -> f64 {
+    if peak < 5.0 || worlds < 4.0 { return 0.0 }
+    std.f64.floor(1.0+(peak-5.0)*0.8 + worlds-4.0 + mastered/5.0 + std.f64.sqrt(level))
+}
+
+test "a shortcut increases courier yield and grouping conserves revenue" {
+    let slow = duration(12.0,1.0,0.0,1.0)
+    let quick = duration(5.0,1.0,0.0,1.0)
+    let base = output(1.0,1.0,slow,1.0)
+    let best = output(1.0,1.0,quick,1.0)
+    assert best > base+0.3
+    assert (output(10000.0,1.0,quick,1.0)-best-4.0).abs() < 0.0000001
+}
+
+test "route validation rejects impossible jumps" {
+    let path: Vec<f64> = [0.0,0.0,0.0,0.0,0.0, 0.2,0.0,1.0,-1.0,1.0, 0.4,0.0,0.0,-2.0,0.0]
+    assert check_trace(path,0.0,0.0,-2.0,0.4,12.0) == 0
+    path[6] = 9.0
+    assert check_trace(path,0.0,0.0,-2.0,0.4,12.0) == 6
+}

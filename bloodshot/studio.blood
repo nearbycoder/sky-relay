@@ -1,0 +1,83 @@
+priv fn shoot(k: Kit, mut s: bloodshot.Scene3D, seconds: f32) {
+    let angle = 0.57 + seconds*TAU/5.0
+    let hero = k.asset == 1
+    let y = if hero { 1.22f32 } else { 0.0f32 }
+    let d = if hero { 5.36f32 } else { 3.467f32 }
+    let aim = v(0.0,y,0.0)
+    let eye = v(d*std.f32.sin(angle), y+d*0.21, d*std.f32.cos(angle))
+    let lens = bloodshot.Camera3D.photograph(eye,aim,eye.sub(aim).length(),0.36,0.47,12.0)
+    s.begin(lens,bloodshot.Trace3D {
+        spp: k.samples, bounces: 4u32, sample_key: .Some(83u64)
+        denoise_passes: 3u32, coverage_filter: 0.65
+        environment: v(0.243,0.293,0.404), exposure: 1.26
+    })
+    if k.asset == 0 {
+        // Space modules on a 4 m grid so every mesh keeps its joint origin.
+        for i in 0..23 {
+            let m = t(i.to_f32()*4.0,0.0,0.0)
+            if i == 0 { torso(k,mut s,m) }
+            else if i == 1 { helmet(k,mut s,m) }
+            else if i == 2 { arm(k,mut s,m) }
+            else if i == 3 { leg(k,mut s,m) }
+            else if i < 12 { courier(k,mut s,m,i-4) }
+            else if i == 22 { paint(mut s,k.silk,m,SCARF) }
+            else { machine(k,mut s,m,i) }
+        }
+    } else {
+        if hero { pilot(k,mut s,t(0.0,0.04,0.0),-0.395) }
+        else { courier(k,mut s,t(0.0,0.0,0.0).pitch(0.085),k.asset-2) }
+        let floor = if hero { 0.0f32 } else { -0.89f32 }
+        s.instance(k.sweep,t(0.0,floor,0.0).yaw(angle),bloodshot.Material3D { albedo:v(0.037,0.078,0.152),roughness:0.79 })
+        let up = v(0.0,1.0,0.0)
+        s.area_light(k.panel,v(-2.1,4.57,3.14),aim,up,3.11,3.5,v(172.0,141.0,114.0))
+        s.area_light(k.panel,v(2.39,2.56,-2.42),aim,up,1.19,2.66,v(76.0,131.0,206.0))
+        s.area_light(k.panel,v(4.5,1.88,2.61),aim,up,1.46,3.44,v(51.0,77.0,102.0))
+    }
+}
+impl bloodshot.Painter for Kit {
+    fn draw(k: Kit, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut view: ui.View<bloodshot.PreviewMsg>) {
+        view.stack("Sky Relay",ui.Box { w:ui.Sizing.Fill, h:ui.Sizing.Fill }) { mut _v =>
+            shoot(k,mut stage.scene3d,bloodshot.secs(sample.t_ns))
+            stage.set_cinema_grade(bloodshot.gpu.CinemaGrade {
+                log_contrast: 1.1, bloom_threshold: 1.75, bloom_intensity: 0.035
+                bloom_radius_px: 11.0, vignette: 0.14
+            })
+        }
+    }
+}
+
+priv fn film(n: u64, samples: u32) -> bloodshot.Scene<Kit> fails { bloodshot.Error } {
+    let g = bloodshot.Geometry3D {}
+    let k = Kit {
+        panel: g.add(bloodshot.Mesh3D.panel()), core: g.add(bloodshot.Mesh3D.slab(v(1.0,1.0,1.0),0.0))
+        box: g.add(bloodshot.Mesh3D.slab(v(1.0,1.0,1.0),0.11))
+        soft: g.add(bloodshot.Mesh3D.slab(v(1.0,1.0,1.0),0.326))
+        ball: g.add(bloodshot.Mesh3D.sphere(0.5,0)), disk:g.add(cylinder(20)), tube:g.add(cylinder(12))
+        hoop:g.add(bloodshot.Mesh3D.ring(0.431,0.5,0.119,0.007,48))
+        gem:g.add(bloodshot.Mesh3D.lathe([p(0.0,-0.5),p(0.5,0.0),p(0.0,0.5)],6))
+        spike:g.add(bloodshot.Mesh3D.lathe([p(0.0,-0.5),p(0.5,-0.48),p(0.0,0.5)],7))
+        sweep:g.add(bloodshot.Mesh3D.cyclorama(32.0,12.0,-5.42,2.0,13.0))
+        silk:g.add(scarf()), asset:n, samples
+    }
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Wake")
+    seq.seek(bloodshot.ms(5000))
+    bloodshot.Scene<Kit> { title:"Sky Relay", duration_ns:bloodshot.ms(5000), rig:move k, geometry:move g,
+        spec:bloodshot.CanvasSpec.hd1080p60(), tl:seq.compile_timeline()?, audio:[] }
+}
+priv fn run(args: Vec<str>) -> u8 needs {
+    std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock,
+    ui.WindowHost, bloodshot.Host, bloodshot.TextHost
+} {
+    let params = try { bloodshot.FilmParams.parse(args)? } catch { u => return cli.report(u) }
+    try {
+        params.apply_cli_overrides()?
+        let n = params.float(bloodshot.FloatParam { name:"asset", domain:.Look, initial:0.0, min:0.0, max:9.0, help:"Library 0, Pilot 1, Couriers 2..9" })?
+        let samples = params.float(bloodshot.FloatParam { name:"rays", domain:.Look, initial:24.0, min:1.0, max:128.0, help:"Samples per pixel" })?
+        match params.finish()? {
+            .Some(opts) => bloodshot.run_scene_cli(film(n.to_u64(),samples.to_u32())?,opts)
+            .None => 0u8
+        }
+    } catch { e => { std.sys.Stdio.eprintln("Sky Relay: ${e.detail}"); 1u8 } }
+}
+pub fn main() -> u8 { provide { bloodshot.FilmHost } { run(std.os.args()) } }

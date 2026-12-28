@@ -1,0 +1,260 @@
+namespace relay
+// C ABI layout is mirrored by the typed views in engine/core.ts.
+// Each top surface is a one-way platform. Solid sides are reserved for wall panels.
+// Support is stored as index+1 to make zero-initialised memory unambiguous.
+priv fn limit(x: f64, lo: f64, hi: f64) -> f64 { std.num.min(hi, std.num.max(lo,x)) }
+priv fn length(x: f64, z: f64) -> f64 { std.f64.sqrt(x*x + z*z) }
+priv fn approach(x: f64, goal: f64, rate: f64) -> f64 { x + limit(goal-x, -rate, rate) }
+priv fn flag(mut p: [f64], bit: u32) { p[17] = (p[17].to_u32() | bit).to_f64() }
+priv fn action(mut p: [f64], bit: u32) { p[16] = (p[16].to_u32() | bit).to_f64() }
+priv fn timer(x: f64, dt: f64) -> f64 { std.num.max(0.0, x-dt) }
+
+// Buffered jumps, short hops, coyote time, surface inheritance and steering.
+// Movement and collision are evaluated at a fixed 120 Hz by the host.
+priv fn advance(mut p: [f64], c: [f64], tiles: [f64], dt: f64) {
+    p[16] = 0.0
+    let ground = p[6] > 0.0
+    let start_y = p[1]
+    let f = if ground { (p[6].to_u64()-1)*12 } else { tiles.len() }
+    if f+11 < tiles.len() {
+        p[0] += tiles[f+5]
+        p[1] += tiles[f+6]
+        p[2] += tiles[f+7]
+        if tiles[f+8] == 2.0 {
+            p[0] += tiles[f+9]*dt
+            p[2] += tiles[f+10]*dt
+        }
+    }
+    p[7] = if ground { 0.115 } else { timer(p[7],dt) }
+    p[8] = if c[2] > 0.5 { 0.14 } else { timer(p[8],dt) }
+    p[10] = timer(p[10],dt)
+    p[12] = timer(p[12],dt)
+    p[14] = timer(p[14],dt)
+    p[18] = timer(p[18],dt)
+    p[28] = timer(p[28],dt)
+    p[30] = timer(p[30],dt)
+    p[31] = timer(p[31],dt)
+    p[32] = timer(p[32],dt)
+    p[33] = timer(p[33],dt)
+    p[34] = timer(p[34],dt)
+    if ground {
+        p[9] = 0.0
+        p[11] = 0.0
+        p[15] += dt
+        p[24] = c[22]
+        p[29] = 0.0
+    } else { p[15] = 0.0 }
+    let dx = c[0]
+    let dz = c[1]
+    let moving = length(dx,dz) > 0.05
+    let look_x = if moving { dx } else { c[24] }
+    let look_z = if moving { dz } else { c[25] }
+    let spd = c[8] * (if c[4] > 0.5 { c[27] } else { 1.0 })
+    let limit_speed = if c[20] > 0.5 { std.num.min(c[20],spd) } else { spd }
+    if c[6] > 0.5 && ground && c[33] > 0.0 && p[30] <= 0.0 && moving {
+        p[30] = 0.36
+        p[3] = dx * limit_speed * 1.48
+        p[5] = dz * limit_speed * 1.48
+        action(mut p, 128u32)
+    }
+    if p[10] <= 0.0 && p[14] <= 0.0 && p[30] <= 0.0 {
+        let traction = if ground { c[10] } else { c[11] }
+        let braking = if moving { 1.0 } else if ground { 1.3 } else { 0.42 }
+        let step = traction * braking * dt
+        let extra = if !ground && moving { std.num.max(0.0,length(p[3],p[5])-limit_speed)*c[17] } else { 0.0 }
+        p[3] = approach(p[3], dx*(limit_speed+extra),step)
+        p[5] = approach(p[5], dz*(limit_speed+extra),step)
+    }
+    let wall = p[18] > 0.0 && c[19] >= 1.0
+    if p[8] > 0.0 && (p[7] > 0.0 || wall || p[9] < c[12]) && p[10] <= 0.0 {
+        if p[7] <= 0.0 {
+            if wall {
+                p[3] = p[25]*6.8 + dx*3.0
+                p[5] = p[26]*6.8 + dz*3.0
+                p[14] = 0.14
+                flag(mut p,8u32)
+            } else {
+                p[9] += 1.0
+                flag(mut p, if p[9] > 1.0 { 2u32 } else { 1u32 })
+            }
+        }
+        p[4] = c[9]
+        p[7] = 0.0
+        p[8] = 0.0
+        p[18] = 0.0
+        p[13] = 1.0
+        p[30] = 0.0
+        action(mut p,1u32)
+    }
+    if c[3] < 0.5 && p[13] > 0.0 {
+        if p[4] > 0.0 { p[4] *= 0.52 }
+        p[13] = 0.0
+    }
+    if c[5] > 0.5 && p[11] < c[13] && p[12] <= 0.0 {
+        p[3] = look_x*c[14]
+        p[5] = look_z*c[14]
+        p[4] = 1.2
+        p[10] = c[35]
+        p[12] = c[35]+0.14
+        p[11] += 1.0
+        p[14] = 0.0
+        action(mut p,4u32)
+        flag(mut p,4u32)
+    }
+    if c[7] > 0.0 && p[23] > 0.0 && c[26] > 0.0 && p[31] <= 0.0 {
+        let tx = p[20]-p[0]
+        let ty = p[21]-p[1]
+        let tz = p[22]-p[2]
+        let d = std.f64.sqrt(tx*tx+ty*ty+tz*tz)
+        if d < c[26] && d > 1.1 {
+            let pull = c[36]/d
+            p[3] = tx*pull
+            p[4] = ty*pull+2.65
+            p[5] = tz*pull
+            p[14] = d/c[36]*0.78
+            p[31] = p[14] + c[37]
+            p[13] = 0.0
+            flag(mut p,16u32)
+            action(mut p,16u32)
+        }
+    }
+    if c[6] > 0.5 && !ground && c[34] > 0.0 {
+        p[4] = -26.0
+        p[10] = 0.0
+        p[14] = 0.0
+        p[29] = 1.0
+    }
+    if c[28] > 0.5 && c[29] > 0.0 && p[32] <= 0.0 {
+        p[3] = look_x * 48.0
+        p[5] = look_z * 48.0
+        p[10] = c[29]/48.0
+        p[4] = 0.3
+        p[32] = c[31]
+        action(mut p,64u32)
+        flag(mut p,32u32)
+    }
+    if c[30] > 0.5 && c[32] > 0.0 && p[33] <= 0.0 {
+        p[28] = c[32]
+        p[33] = 3.0
+        p[4] = std.num.max(1.0,p[4])
+        flag(mut p,64u32)
+        action(mut p,256u32)
+    }
+    if c[38] > 0.5 && c[39] > 0.0 && p[34] <= 0.0 {
+        p[4] = c[39]
+        p[34] = 3.5
+        p[13] = 0.0
+        flag(mut p,128u32)
+        action(mut p,8u32)
+    }
+    if p[10] <= 0.0 {
+        let gravity = if p[28] > 0.0 { -13.0 } else { c[16] }
+        p[4] = limit(p[4]-gravity*dt,-40.0,30.0)
+        if c[23] > 0.0 && p[24] > 0.0 && !ground {
+            p[24] = timer(p[24],dt)
+            p[4] = approach(p[4],c[40],dt*46.0)
+            flag(mut p,256u32)
+        } else if c[3] > 0.0 && c[15] > 0.0 && p[4] < -c[15] && p[29] == 0.0 {
+            p[4] = -c[15]
+            flag(mut p,512u32)
+        } else if wall && c[19] >= 2.0 && moving && p[4] < -0.55 {
+            p[4] = -0.55
+            flag(mut p,8u32)
+        }
+    }
+    let ox = p[0]
+    let oy = p[1]
+    let oz = p[2]
+    p[0] += p[3]*dt
+    p[1] += p[4]*dt
+    p[2] += p[5]*dt
+    p[6] = 0.0
+    p[19] = -1000.0
+    let best = -1000.0f64
+    let found = 0u64
+    // Swept foot point against moving planes. All surfaces are in local metres.
+    // Only broad-phase candidates from the spatial index arrive here.
+    for j in 0..(tiles.len()/12) {
+        let i = j*12
+        if tiles[i+11] < 0.5 { continue }
+        let px = tiles[i]
+        let py = tiles[i+1]
+        let pz = tiles[i+2]
+        let rx = tiles[i+3]+0.17
+        let rz = tiles[i+4]+0.17
+        let kind = tiles[i+8]
+        if (p[0]-px).abs() > rx+0.6 || (p[2]-pz).abs() > rz+0.6 { continue }
+        let rel_y = if i == f { oy-py } else { start_y - (py-tiles[i+6]) }
+        let end_y = p[1]-py
+        let alpha = if rel_y > end_y+0.00001 { limit(rel_y/(rel_y-end_y),0.0,1.0) } else { 1.0 }
+        let sx = ox+(p[0]-ox)*alpha-px
+        let sz = oz+(p[2]-oz)*alpha-pz
+        let on = (p[0]-px).abs() <= rx && (p[2]-pz).abs() <= rz
+        if on && py <= p[1]+0.15 { p[19] = std.num.max(py,p[19]) }
+        let intersects = sx.abs() <= rx && sz.abs() <= rz
+        let mantle = c[18] > 0.0 && on && moving && end_y >= -c[18] && p[4] <= 0.0 && p[4] > -6.4 && p[29] == 0.0
+        if py > best && end_y <= 0.0001 && ((rel_y >= -0.001 && intersects && p[4] <= 0.0) || mantle) {
+            found = j+1
+            best = py
+        } else if kind == 5.0 && on && end_y < -0.02 && end_y > -7.5 {
+            p[18] = 0.16
+            if (p[0]-px).abs()-rx > (p[2]-pz).abs()-rz {
+                p[25] = if ox < px { -1.0 } else { 1.0 }
+                p[26] = 0.0
+                p[0] = px + p[25]*(rx+0.001)
+                p[3] = 0.0
+            } else {
+                p[25] = 0.0
+                p[26] = if oz < pz { -1.0 } else { 1.0 }
+                p[2] = pz + p[26]*(rz+0.001)
+                p[5] = 0.0
+            }
+        }
+    }
+    if found > 0 {
+        p[1] = best
+        p[19] = best
+        p[6] = found.to_f64()
+        if !ground && p[4] < -1.0 { action(mut p,2u32) }
+        p[4] = 0.0
+        let i = (found-1)*12
+        if tiles[i+8] == 3.0 {
+            p[4] = 10.8*c[21]
+            p[3] = tiles[i+9]
+            p[5] = tiles[i+10]
+            p[14] = 0.96
+            p[13] = 0.0
+            p[6] = 0.0
+            p[11] = 0.0
+            p[9] = 0.0
+            action(mut p,8u32)
+        }
+    }
+    p[27] = length(p[3],p[5])
+}
+
+@export("relay_step")
+pub fn step(mut p: [f64], c: [f64], tiles: [f64], dt: f64) {
+    if p.len() >= 35 && c.len() >= 41 && dt > 0.0 && dt <= 0.02 { advance(mut p,c,tiles,dt) }
+}
+
+test "jump, early release, landing and platform carry" {
+    let p = Vec.filled<f64>(40,0.0)
+    let c = Vec.filled<f64>(44,0.0)
+    let pad: Vec<f64> = [0.0,0.0,0.0,5.0,5.0,0.1,0.0,0.0,0.0,0.0,0.0,1.0]
+    p[6] = 1.0
+    c[9] = 10.0
+    c[16] = 24.0
+    c[2] = 1.0
+    c[3] = 1.0
+    advance(mut p.items.slice_mut(0,40),c,pad,0.008)
+    assert p[4] > 9.0
+    assert p[0] == 0.1
+    c[2] = 0.0
+    c[3] = 0.0
+    advance(mut p.items.slice_mut(0,40),c,pad,0.008)
+    assert p[4] < 5.2
+    for _ in 0..60 { advance(mut p.items.slice_mut(0,40),c,pad,0.008) }
+    assert p[6] == 1.0
+    assert p[1] == 0.0
+}

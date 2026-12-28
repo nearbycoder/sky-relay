@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+ <meta charset="utf-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+ <meta name="theme-color" content="#081932">
+ <title>Play Sky Relay</title>
+ <meta name="description" content="Run the skyways, power up and put a crew of delivery bots to work in this browser platformer.">
+ <link rel="icon" href="%BASE_URL%mark.svg">
+</head>
+<body>
+ <canvas id="world" aria-label="Sky Relay game. Move with WASD. Press Space to jump. Drag to look." tabindex="0"></canvas>
+ <div id="hud"></div>
+ <div id="flash"></div>
+ <div id="toast" role="status" aria-live="polite"></div>
+ <div id="screen" hidden></div>
+ <div id="loading">
+  <div class="boot"><img src="%BASE_URL%mark.svg" alt=""><strong>SKY <em>RELAY</em></strong><span id="loadinfo">Waking the relay</span><div class="track"><i></i></div></div>
+ </div>
+ <noscript>This game needs JavaScript and a browser with WebAssembly and WebGL 2 or WebGPU.</noscript>
+ <script type="module" src="../game/main.ts"></script>
+</body></html>

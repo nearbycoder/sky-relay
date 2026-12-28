@@ -1,0 +1,96 @@
+// Unit modules are instanced in the renderer. The top of each deck is Y=0.
+priv fn machine(k: Kit, mut s: bloodshot.Scene3D, m: bloodshot.Transform3D, kind: u64) {
+    if kind == 12 {
+        part(mut s,m,k.box,t(0.0,-0.161,0.0),0.855,0.204,0.855,NAVY)
+        part(mut s,m,k.box,t(0.0,-0.137,0.0),0.986,0.077,0.986,STEEL)
+        part(mut s,m,k.box,t(0.0,-0.103,0.0),0.964,0.043,0.964,SUN)
+        part(mut s,m,k.box,t(0.0,-0.055,0.0),1.0,0.075,1.0,PALE)
+        part(mut s,m,k.core,t(0.0,-0.016,0.0),0.913,0.032,0.913,WHITE)
+        for i in 0..4 {
+            let rim = m.compose(t(0.0,0.0,0.0).yaw(i.to_f32()*HALF))
+            part(mut s,rim,k.box,t(0.0,-0.057,0.497),0.253,0.071,0.014,NAVY)
+            part(mut s,rim,k.box,t(0.0,-0.054,0.506),0.186,0.022,0.006,LIGHT)
+            for j in 0..2 {
+                part(mut s,rim,k.core,t(0.345*side(j),-0.052,0.501),0.085,0.067,0.012,ORANGE)
+                part(mut s,rim,k.core,t(0.345*side(j),-0.013,0.473),0.085,0.017,0.047,SUN)
+            }
+        }
+    } else if kind == 13 {
+        part(mut s,m,k.disk,t(0.0,-0.174,0.0),0.807,0.209,0.807,INK)
+        part(mut s,m,k.disk,t(0.0,-0.158,0.0),0.92,0.07,0.92,ORANGE)
+        part(mut s,m,k.disk,t(0.0,-0.095,0.0),0.994,0.096,0.994,WHITE)
+        part(mut s,m,k.disk,t(0.0,-0.033,0.0),1.0,0.065,1.0,NAVY)
+        part(mut s,m,k.hoop,t(0.0,0.001,0.0),0.934,0.073,0.934,SUN)
+        part(mut s,m,k.hoop,t(0.0,0.006,0.0),0.706,0.055,0.706,LIGHT)
+        for j in 0..8 {
+            part(mut s,m,k.core,band(0.392,0.007,TAU*j.to_f32()/8.0),0.06,0.012,0.054,WHITE)
+        }
+    } else if kind == 14 {
+        part(mut s,m,k.tube,t(0.0,0.118,0.0),1.18,0.236,1.18,NAVY)
+        part(mut s,m,k.disk,t(0.0,0.245,0.0),0.984,0.088,0.984,ORANGE)
+        part(mut s,m,k.box,t(0.0,0.768,-0.056),0.621,1.068,0.482,WHITE)
+        part(mut s,m,k.box,t(0.0,0.689,0.193),0.283,0.636,0.047,STEEL)
+        part(mut s,m,k.box,t(0.0,0.701,0.226),0.081,0.482,0.033,LIGHT)
+        let panel = m.compose(t(0.0,1.342,0.105).pitch(-0.348))
+        part(mut s,panel,k.box,t(0.0,0.0,0.0),1.084,0.778,0.351,ORANGE)
+        part(mut s,panel,k.box,t(0.0,0.0,0.102),0.986,0.663,0.238,INK)
+        for j in 0..3 {
+            part(mut s,panel,k.box,roll(t(-0.145+j.to_f32()*0.145,0.0,0.228),-0.45),0.099,0.291,0.041,LIGHT)
+        }
+    } else if kind == 15 {
+        part(mut s,m,k.tube,t(0.0,0.0,0.0),0.68,1.0,0.68,STEEL)
+        part(mut s,m,k.tube,t(0.0,0.081,0.0),0.77,0.716,0.77,WHITE)
+        for j in 0..4 {
+            let y = -0.39+j.to_f32()*0.284
+            part(mut s,m,k.tube,t(0.0,y,0.0),0.795,0.041,0.795,NAVY)
+            part(mut s,m,k.tube,t(0.0,y+0.027,0.0),0.792,0.016,0.792,ORANGE)
+        }
+        part(mut s,m,k.tube,t(0.0,0.512,0.0),0.828,0.087,0.828,WHITE)
+        part(mut s,m,k.tube,t(0.0,0.573,0.0),0.612,0.095,0.612,STEEL)
+        part(mut s,m,k.tube,t(0.0,0.65,0.0),0.552,0.109,0.552,ORANGE)
+        part(mut s,m,k.tube,t(0.0,0.718,0.0),0.417,0.047,0.417,LIGHT)
+        for j in 0..12 {
+            let a = j.to_f32()*TAU/12.0
+            part(mut s,m,k.core,band(0.385,0.255,a),0.047,0.246,0.025,NAVY)
+            part(mut s,m,k.core,band(0.401,0.309,a),0.027,0.096,0.018,LIGHT)
+            part(mut s,m,k.core,band(0.365,-0.218,a),0.108,0.324,0.13,PALE)
+        }
+    } else if kind == 16 {
+        part(mut s,m,k.hoop,t(0.0,0.0,0.0).pitch(HALF),1.0,0.96,1.0,WHITE)
+        part(mut s,m,k.hoop,t(0.0,0.0,0.0).pitch(HALF),0.895,0.72,0.895,NAVY)
+        part(mut s,m,k.hoop,t(0.0,0.0,0.0).pitch(HALF),0.833,0.715,0.833,LIGHT)
+        for i in 0..12 {
+            let angle = TAU*i.to_f32()/12.0
+            let a = m.compose(roll(t(0.0,0.0,0.0),angle))
+            part(mut s,a,k.core,t(0.0,0.465,0.0),0.012,0.104,0.139,STEEL)
+            part(mut s,a,k.box,t(0.0,0.495,0.0),0.078,0.069,0.164,ORANGE)
+            part(mut s,a,k.core,t(0.0,0.494,0.087),0.048,0.018,0.013,WHITE)
+        }
+    } else if kind == 17 {
+        part(mut s,m,k.disk,t(0.0,0.0,0.0).pitch(HALF),0.115,0.126,0.115,NAVY)
+        part(mut s,m,k.disk,t(0.0,0.0,0.064).pitch(HALF),0.096,0.056,0.096,ORANGE)
+        for i in 0..3 {
+            let blade = m.compose(roll(t(0.0,0.0,0.0),i.to_f32()*TAU/3.0))
+            part(mut s,blade,k.box,t(0.0,0.242,0.0).yaw(0.2),0.049,0.411,0.014,WHITE)
+            part(mut s,blade,k.box,t(0.0,0.462,0.0).yaw(0.2),0.042,0.066,0.012,ORANGE)
+        }
+    } else if kind == 18 {
+        part(mut s,m,k.gem,t(0.0,0.0,0.0),0.902,1.327,0.902,SUN)
+        part(mut s,m,k.gem,t(0.0,0.0,0.0).yaw(0.52),0.818,1.441,0.818,0xffeb70u32)
+    } else if kind == 19 {
+        part(mut s,m,k.tube,t(0.0,0.4,0.0),0.101,0.828,0.101,0x775744u32)
+        for i in 0..3 {
+            let r = 0.78-i.to_f32()*0.178
+            part(mut s,m,k.spike,t(0.0,0.494+i.to_f32()*0.235,0.0).yaw(i.to_f32()*0.52),r,0.69,r,
+                if i == 0 { 0x16645bu32 } else if i == 1 { 0x2c9460u32 } else { 0x6aba4fu32 })
+        }
+    } else if kind == 20 {
+        part(mut s,m,k.tube,t(0.0,0.0,0.0),0.141,1.0,0.141,STEEL)
+        part(mut s,m,k.tube,t(0.0,0.0,0.0),0.15,0.895,0.15,LIGHT)
+        for j in 0..2 { part(mut s,m,k.tube,t(0.0,side(j)*0.427,0.0),0.193,0.073,0.193,ORANGE) }
+    } else if kind == 21 {
+        part(mut s,m,k.box,t(0.0,0.0,0.0),1.0,0.1,0.071,INK)
+        for i in 0..12 { part(mut s,m,k.core,roll(t(-0.44+i.to_f32()*0.08,0.0,0.0),-0.38),0.042,0.107,0.075,ORANGE) }
+        for j in 0..2 { part(mut s,m,k.tube,t(side(j)*0.461,0.0,0.0),0.1,0.132,0.1,SCARF) }
+    }
+}

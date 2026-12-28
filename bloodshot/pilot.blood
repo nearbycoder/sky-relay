@@ -1,0 +1,91 @@
+// The pilot faces +Z. Local joint origins are also the runtime animation pivots.
+priv fn helmet(k: Kit, mut s: bloodshot.Scene3D, m: bloodshot.Transform3D) {
+    part(mut s,m,k.soft,t(0.0,0.0,0.0),1.01,0.83,0.88,WHITE)
+    part(mut s,m,k.soft,t(0.0,0.012,0.208),0.954,0.728,0.535,NAVY)
+    part(mut s,m,k.soft,t(0.0,0.018,0.292),0.922,0.696,0.419,INK)
+    part(mut s,m,k.soft,t(0.0,0.006,-0.226),0.963,0.76,0.455,GREY)
+    part(mut s,m,k.soft,t(0.0,0.015,-0.253),0.95,0.756,0.424,PALE)
+    part(mut s,m,k.soft,t(0.0,0.005,-0.466),0.471,0.159,0.045,NAVY)
+    part(mut s,m,k.soft,t(0.0,0.005,-0.493),0.292,0.058,0.018,LIGHT)
+    for j in 0..2 {
+        let sign = side(j)
+        part(mut s,m,k.soft,t(0.174*sign,0.01,0.499),0.092,0.244,0.054,LIGHT)
+        part(mut s,m,k.tube,roll(t(0.492*sign,-0.004,-0.015),HALF),0.427,0.116,0.427,NAVY)
+        part(mut s,m,k.tube,roll(t(0.535*sign,-0.004,-0.015),HALF),0.35,0.12,0.35,ORANGE)
+        part(mut s,m,k.disk,roll(t(0.593*sign,-0.004,-0.015),HALF),0.27,0.032,0.27,SUN)
+        part(mut s,m,k.box,roll(t(0.612*sign,0.0,-0.012),HALF),0.125,0.02,0.125,NAVY)
+        let fin = m.compose(roll(t(0.315*sign,0.334,-0.115).pitch(-0.65),-sign*0.35))
+        part(mut s,fin,k.box,t(0.0,0.065,0.0),0.113,0.148,0.159,NAVY)
+        part(mut s,fin,k.box,t(0.0,0.261,-0.016),0.088,0.33,0.141,WHITE)
+        part(mut s,fin,k.box,t(0.0,0.432,-0.016),0.088,0.08,0.141,ORANGE)
+        part(mut s,m,k.box,t(0.35*sign,-0.144,-0.402).yaw(-sign*0.35),0.064,0.113,0.024,ORANGE)
+    }
+}
+priv fn torso(k: Kit, mut s: bloodshot.Scene3D, m: bloodshot.Transform3D) {
+    part(mut s,m,k.soft,t(0.0,0.21,0.0),0.51,0.573,0.412,NAVY)
+    part(mut s,m,k.soft,t(0.0,0.285,0.031),0.57,0.419,0.42,WHITE)
+    part(mut s,m,k.soft,t(0.0,0.06,0.023),0.54,0.105,0.427,INK)
+    part(mut s,m,k.box,t(0.0,0.068,0.231),0.144,0.115,0.05,SUN)
+    for i in 0..3 {
+        part(mut s,m,k.core,roll(t(-0.066+i.to_f32()*0.066,0.287,0.25),-0.48),0.044,0.153,0.022,ORANGE)
+    }
+    for j in 0..2 {
+        let sign = side(j)
+        part(mut s,m,k.box,t(sign*0.21,0.34,0.179).pitch(0.22),0.07,0.243,0.092,STEEL)
+    }
+    part(mut s,m,k.box,t(0.0,0.25,-0.24),0.51,0.51,0.178,INK)
+    part(mut s,m,k.box,t(0.0,0.26,-0.334),0.478,0.412,0.176,ORANGE)
+    part(mut s,m,k.box,t(0.0,0.276,-0.402),0.44,0.328,0.108,SUN)
+    part(mut s,m,k.box,roll(t(0.0,0.28,-0.46),0.7854),0.182,0.182,0.026,NAVY)
+    part(mut s,m,k.box,roll(t(0.0,0.28,-0.48),0.7854),0.091,0.091,0.026,LIGHT)
+    part(mut s,m,k.disk,t(0.0,0.518,0.0),0.43,0.195,0.419,STEEL)
+    part(mut s,m,k.soft,roll(t(0.0,0.517,0.04),0.123),0.63,0.154,0.58,SCARF)
+    part(mut s,m,k.soft,roll(t(0.0,0.565,0.024),-0.14),0.565,0.146,0.54,0xff5819u32)
+}
+priv fn arm(k: Kit, mut s: bloodshot.Scene3D, m: bloodshot.Transform3D) {
+    part(mut s,m,k.ball,t(0.0,0.0,0.0),0.25,0.25,0.25,ORANGE)
+    part(mut s,m,k.disk,t(0.0,-0.152,0.0),0.14,0.313,0.14,INK)
+    part(mut s,m,k.disk,t(0.0,-0.176,0.0),0.16,0.111,0.16,STEEL)
+    part(mut s,m,k.ball,t(0.0,-0.272,0.0),0.183,0.183,0.183,NAVY)
+    part(mut s,m,k.disk,t(0.0,-0.378,0.038).pitch(-0.275),0.222,0.211,0.222,WHITE)
+    part(mut s,m,k.box,t(0.0,-0.552,0.101).pitch(-0.25),0.252,0.219,0.248,INK)
+    for j in 0..3 {
+        part(mut s,m,k.box,t(-0.068+j.to_f32()*0.068,-0.575,0.21),0.055,0.131,0.059,STEEL)
+    }
+}
+priv fn leg(k: Kit, mut s: bloodshot.Scene3D, m: bloodshot.Transform3D) {
+    part(mut s,m,k.ball,t(0.0,-0.024,0.0),0.224,0.224,0.224,NAVY)
+    part(mut s,m,k.tube,t(0.0,-0.238,0.009),0.157,0.375,0.157,INK)
+    part(mut s,m,k.disk,t(0.0,-0.173,0.0),0.193,0.177,0.193,WHITE)
+    part(mut s,m,k.ball,t(0.0,-0.31,0.02),0.191,0.182,0.192,STEEL)
+    part(mut s,m,k.disk,t(0.0,-0.45,-0.019),0.286,0.219,0.292,WHITE)
+    part(mut s,m,k.disk,t(0.0,-0.377,-0.019),0.298,0.059,0.306,ORANGE)
+    part(mut s,m,k.soft,t(0.0,-0.575,0.08),0.36,0.281,0.55,ORANGE)
+    part(mut s,m,k.soft,t(0.0,-0.529,0.18),0.35,0.195,0.34,SUN)
+    part(mut s,m,k.box,t(0.0,-0.696,0.075),0.374,0.108,0.566,INK)
+    part(mut s,m,k.disk,t(0.0,-0.568,-0.181).pitch(HALF),0.212,0.09,0.212,NAVY)
+    part(mut s,m,k.disk,t(0.0,-0.568,-0.229).pitch(HALF),0.137,0.02,0.137,LIGHT)
+}
+priv fn pilot(k: Kit, mut s: bloodshot.Scene3D, m: bloodshot.Transform3D, a: f32) {
+    let hip = m.compose(t(0.0,0.76,0.0).pitch(0.12))
+    torso(k,mut s,hip)
+    helmet(k,mut s,hip.compose(t(0.0,0.999,0.004).pitch(-0.15).yaw(-0.22)))
+    for j in 0..2 {
+        let sign = side(j)
+        arm(k,mut s,hip.compose(roll(t(sign*0.36,0.4,0.0).pitch(sign*a-0.1),sign*0.25)))
+        leg(k,mut s,hip.compose(t(sign*0.159,0.0,0.0).pitch(-sign*a)))
+    }
+    paint(mut s,k.silk,hip.compose(t(0.09,0.513,-0.206).yaw(-0.925)),SCARF)
+}
+priv fn scarf() -> bloodshot.Mesh3D {
+    let knots: Vec<bloodshot.RibbonStation> = []
+    for i in 0..29 {
+        let a = i.to_f32()/28.0
+        knots.push(bloodshot.RibbonStation {
+            pos:v(0.08*std.f32.sin(a*6.0),0.14*std.f32.sin(a*7.0)+0.13*a,-1.61*a)
+            wide:v(0.26*std.f32.cos(a*7.0),1.0,0.02)
+            half_w:0.097+0.037*a, bulge:0.024, pleat:0.009, phase:a*12.0
+        })
+    }
+    bloodshot.ribbon_mesh(knots,bloodshot.RibbonSpec { notch_end:0.145,thickness:0.018 })
+}

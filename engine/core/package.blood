@@ -1,0 +1,4 @@
+Package {
+    name: "relay"
+    ffi: .Some { value: Ffi { symbols: ["relay_*"] } }
+}

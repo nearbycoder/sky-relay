@@ -1,0 +1,13 @@
+.DS_Store
+.tooling/
+node_modules/
+dist/
+build/
+.tmp/
+.blood/
+.cache/
+coverage/
+*.log
+.env*
+test-results/
+playwright-report/
