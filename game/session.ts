@@ -307,6 +307,7 @@ export class Session {
       }
     } else if (
       lane(this.state.route) &&
+      p[6] <= 1 &&
       p[2] > -8.4 &&
       p[2] < 3.75 &&
       p[0] * lane(this.state.route) < -0.72
@@ -550,7 +551,8 @@ export class Session {
     if (this.route !== r) return
     // Residual momentum can carry a pilot off a station between recordings.
     if (p[6]) this.lastSafe = p[1]
-    if (p[1] < Math.min(-4.25, this.lastSafe - 6.5) || (this.elapsed > 299 && !this.exploring)) {
+    const below = p[1] < Math.min(-4.25, this.lastSafe - 6.5) && !this.stream.landingBelow()
+    if (below || (this.elapsed > 299 && !this.exploring)) {
       this.fallen = 0.35
       s.falls++
       this.notify('fall')

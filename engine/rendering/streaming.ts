@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { Library, Batch, disposeTree, disc, pebble, rect, TAU } from './art'
 import { random } from '../core'
-import { getRoute, fillTiles, ENDLESS, DAILY } from '../../worlds/routes'
+import { getRoute, ENDLESS, DAILY } from '../../worlds/routes'
 import { orbitCost } from '../../game/modes'
 import type { Span } from '../../worlds/stream'
 import type { Session } from '../../game/session'
@@ -11,6 +11,7 @@ import { District } from './district'
 import { Fleet } from './pilot'
 import type { Selection } from './courier'
 import { lane } from '../../worlds/topology'
+import { apron } from '../../worlds/islands'
 
 function distant(root: T.Group, lib: Library, a: Span) {
   const batch = new Batch(lib)
@@ -36,7 +37,7 @@ function station(root: T.Group, lib: Library, a: Span) {
   const cl = sectors[a.r.sector],
     rng = random(a.id * 555 + 877)
   const batch = new Batch(lib)
-  batch.put(disc, 0, -0.95, 0, 11.49, 0.99, 10.48, cl.turf)
+  batch.put(disc, 0, apron.y - apron.height / 2, 0, apron.radius * 2, apron.height, apron.depth * 2, cl.turf)
   for (let j = 0; j < 17; j++) {
     const ang = (j * TAU) / 17
     batch.put(
@@ -181,11 +182,9 @@ export class StreamingScene {
       }
     }
   }
-  // The last switch reveals a view into Deep orbit. Prepare the meshes
-  // on approach, but hand its collision surfaces to the simulation only
-  // after the player has recorded the required delivery. The temporary
-  // span lives outside the collision buffer, so it can't unlock a gate.
-  private preview(g: Session) {
+  // Warm the next orbit on approach. Keep its decks out of sight until
+  // the recording unlocks the real span and the collision buffer is live.
+  private prepareOrbit(g: Session) {
     const id = g.route.id
     if (id < 79 || id >= DAILY - 1 || g.stream.spans.some((a) => a.row === 1)) return
     if (id === 79 ? !g.switched : Math.max(...g.state.rates) < orbitCost(id)) {
@@ -208,10 +207,11 @@ export class StreamingScene {
         tiles: new Float64Array(r.blocks.length * 12),
       }
       this.horizon = span
-      this.chunks.set(span.id, new Chunk(this.stage, this.lib, span))
+      const chunk = new Chunk(this.stage, this.lib, span)
+      chunk.root.visible = false
+      chunk.warm(g)
+      this.chunks.set(span.id, chunk)
     }
-    const a = this.horizon
-    fillTiles(a.r, a.tiles, g.time, false, a.offset)
   }
   tick(g: Session, t: number, dt: number, cam: T.Camera, show: boolean, free: boolean) {
     if (this.rev !== g.stream.revision) {
@@ -232,8 +232,9 @@ export class StreamingScene {
         chunk.span = span
       }
     }
-    this.preview(g)
-    for (const chunk of this.chunks.values()) chunk.tick(g, t, dt, cam, show, free, this.inspection)
+    this.prepareOrbit(g)
+    for (const chunk of this.chunks.values())
+      if (chunk.span !== this.horizon) chunk.tick(g, t, dt, cam, show, free, this.inspection)
     this.illuminate(cam)
   }
 }

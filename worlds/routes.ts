@@ -244,6 +244,11 @@ export function pickupPosition(r: Route, tiles: ArrayLike<number>, index: number
   return [tiles[12 * j], tiles[12 * j + 1] + 0.8, tiles[12 * j + 2]]
 }
 
+// Shared with the Blood controller. Ordinary rectangular decks use 0.
+// Round pads use 1 or 3 (launch). The terrain stream adds islands as 6.
+const surface: Partial<Record<Kind, number>> = { field: 1, secret: 1, belt: 2, boost: 3, rail: 4, wall: 5 }
+export const roundPad = (kind: Kind) => surface[kind] === 1 || surface[kind] === 3
+
 export function fillTiles(r: Route, tiles: View, t: number, switched: boolean, offset?: Vec) {
   const start = t === 0
   for (let j = 0; j < r.blocks.length; j++) {
@@ -257,8 +262,7 @@ export function fillTiles(r: Route, tiles: View, t: number, switched: boolean, o
     }
     tiles[i + 3] = b.size[0] / 2
     tiles[i + 4] = b.size[1] / 2
-    tiles[i + 8] =
-      b.kind === 'boost' ? 3 : b.kind === 'rail' ? 4 : b.kind === 'belt' ? 2 : b.kind === 'wall' ? 5 : 0
+    tiles[i + 8] = surface[b.kind] ?? 0
     tiles[i + 9] = b.force?.[0] ?? 0
     tiles[i + 10] = b.force?.[1] ?? 0
     tiles[i + 11] = b.kind === 'phase' && Math.cos(t * 2.1 + j) < -0.52 && !switched ? 0 : 1

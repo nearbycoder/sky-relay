@@ -165,3 +165,37 @@ test('tablet and phone canvases size correctly', async ({ page: p }) => {
   expect(sizes.restored).toBe(sizes.initial)
   expect(errors).toEqual([])
 })
+
+test('keyboard movement can stop on the visible island turf and step back onto the station', async ({
+  page,
+}) => {
+  await page.goto('/play/?capture=1')
+  await page.waitForFunction(() => window.relay?.g.p[6] === 1)
+  const advance = (ticks: number) =>
+    page.evaluate((n) => {
+      const { g, controls, view } = window.relay
+      for (let j = 0; j < n; j++) g.tick(controls.read(1 / 120))
+      view.frame(g, 1 / 60)
+      return { x: g.p[0], y: g.p[1], support: g.p[6], falls: g.state.falls }
+    }, ticks)
+  await page.keyboard.down('d')
+  await advance(108)
+  await page.keyboard.up('d')
+  const onGrass = await advance(90)
+  expect(onGrass.x).toBeGreaterThan(6.5)
+  expect(onGrass.support).toBeGreaterThan(1)
+  expect(onGrass.falls).toBe(0)
+  const height = await page.evaluate(async () => {
+    const module = '/tests/sightlines.ts'
+    const { turfHeight } = await import(module)
+    const { g, view } = window.relay
+    return turfHeight(view, g.p[0], g.p[2])
+  })
+  expect(onGrass.y).toBeCloseTo(height, 4)
+  await page.keyboard.down('a')
+  const returned = await advance(48)
+  await page.keyboard.up('a')
+  expect(returned.support).toBe(1)
+  expect(returned.y).toBe(0)
+  expect(returned.falls).toBe(0)
+})

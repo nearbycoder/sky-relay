@@ -123,7 +123,6 @@ export class Viewport {
   backend = 'WebGL 2'
   world!: StreamingScene
   private scenery = new T.Group()
-  private origin = new T.Vector3()
   private lastOrigin = new T.Vector3()
   private environment = -1
   private tintRemaining = 0
@@ -215,7 +214,6 @@ export class Viewport {
     this.world = new StreamingScene(this.stage, this.lib)
     this.fx = new Sparks(this.stage)
     this.lastOrigin.fromArray(g.stream.shift)
-    this.origin.copy(this.lastOrigin)
     this.landscape(g)
     this.tintRemaining = 0
     this.tint(1)
@@ -246,17 +244,13 @@ export class Viewport {
     this.environment = r.sector
     this.scenery = new T.Group()
     this.stage.add(this.scenery)
-    this.origin.fromArray(g.stream.shift)
-    const neighbours = g.stream.spans
-      .filter((a) => a.id !== r.id)
-      .flatMap((a) => a.r.blocks.map((b) => ({ ...b, at: b.at.map((v, i) => v + a.offset[i]) as Vec })))
+    this.scenery.position.fromArray(g.stream.land.origin).sub(this.lastOrigin)
     this.land = new Landscape(
       this.scenery,
       this.lib,
-      { ...r, blocks: [...r.blocks, ...neighbours] },
+      g.stream.land,
       cl,
       this.quality === 'High' ? 1.25 : this.quality === 'Low' ? 0.45 : 0.91,
-      r.id + g.state.variant * 61,
       previous,
     )
   }
@@ -270,8 +264,8 @@ export class Viewport {
       this.lastOrigin.copy(current)
       for (const p of this.fx.pieces) p.start.add(delta)
     }
-    this.scenery.position.copy(this.origin).sub(current)
-    if (g.route.sector !== this.environment || Math.abs(this.scenery.position.z) > 125) {
+    this.scenery.position.fromArray(this.land.plan.origin).sub(current)
+    if (this.land.plan !== g.stream.land) {
       // Reserve the actual landing frame for the player, the new route
       // and the HUD. Keep the previous scenery in world space until the
       // next frame, when the incoming horizon can take over.
@@ -308,7 +302,7 @@ export class Viewport {
     ray.direction.copy(eye).sub(this.focus).normalize()
     const tiles = g.core.tiles
     let available = requested
-    for (let i = 0; i < g.stream.count * 12; i += 12) {
+    for (let i = 0; i < g.stream.deckCount * 12; i += 12) {
       if (!tiles[i + 11]) continue
       const x = tiles[i],
         y = tiles[i + 1],

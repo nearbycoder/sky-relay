@@ -1,8 +1,9 @@
-import { type Core, type Vec, type View, dist } from '../engine/core'
+import { type Core, type Vec, type View, dist, STEP } from '../engine/core'
 import { type Progress } from '../game/state'
 import { routeFor } from '../game/infrastructure'
 import { fillTiles, getRoute, ENDLESS, DAILY, type Route } from './routes'
-import { adjacent, paths, junction, twin } from './topology'
+import { adjacent, paths, junction, twin, lane } from './topology'
+import { islandPlan, type IslandPlan, apron } from './islands'
 
 export interface Span {
   id: number
@@ -33,6 +34,8 @@ export function upcoming(s: Progress, id = s.route) {
 export class WorldStream {
   spans: Span[] = []
   count = 0
+  deckCount = 0
+  land!: IslandPlan
   revision = 0
   shift: Vec = [0, 0, 0]
   get current() {
@@ -42,6 +45,8 @@ export class WorldStream {
   // Positions remain in a small local frame. Rebasing both the observer and
   // all neighbouring chunks by the same offset leaves every pixel continuous.
   rebuild(s: Progress, r: Route, t: number, switched = false, offset?: Vec) {
+    const oldGround = this.core.player[6] - this.deckCount
+    const oldLand = this.land
     this.count = 0
     const prior = this.spans
     this.spans = []
@@ -83,8 +88,45 @@ export class WorldStream {
         }
       }
     }
+    this.deckCount = this.count
+    if (
+      !oldLand ||
+      oldLand.variant !== s.variant ||
+      oldLand.sector !== r.sector ||
+      Math.abs(this.shift[2] - oldLand.origin[2]) > 125 ||
+      (!offset && (oldLand.id !== r.id || oldLand.origin[2] !== 0))
+    ) {
+      const points = this.spans.flatMap((a) => a.r.blocks.map((b) => worldPoint(a, b.at)))
+      this.land = islandPlan(r, points, this.shift, s.variant)
+    }
+    this.addGround()
+    // Opening a neighbouring span or adding a bridge may renumber the
+    // ground after the decks. Never inherit an unrelated lift's motion.
+    if (oldLand && oldGround > 0 && offset) {
+      this.core.player[6] =
+        oldLand === this.land && oldGround <= oldLand.islands.length ? this.deckCount + oldGround : 0
+    }
     this.tick(t, switched, true)
     this.revision++
+  }
+  private addGround() {
+    const { origin, islands } = this.land
+    const ground = (x: number, y: number, z: number, rx: number, rz: number) => {
+      const i = this.count++ * 12
+      if (i + 12 > this.core.tiles.length) throw Error('Too many surfaces in the active world')
+      this.core.tiles.set([x, y, z, rx, rz, 0, 0, 0, 6, 0, 0, 1], i)
+    }
+    for (const { at, radius, depth } of islands)
+      ground(
+        at[0] + origin[0] - this.shift[0],
+        at[1] + origin[1] - this.shift[1],
+        at[2] + origin[2] - this.shift[2],
+        radius,
+        depth,
+      )
+    for (const { id, offset } of this.spans)
+      if (lane(id) !== 1 && id > 0 && id < DAILY)
+        ground(offset[0], offset[1] + apron.y, offset[2], apron.radius, apron.depth)
   }
   tick(t: number, switched: boolean, zero = false) {
     for (const a of this.spans) {
@@ -96,6 +138,24 @@ export class WorldStream {
         for (let j = 0; j < a.r.blocks.length; j++) a.tiles.fill(0, j * 12 + 5, j * 12 + 8)
       }
     }
+  }
+  // Only queried after a long fall. Give a pilot steering onto a lower
+  // deck (or a lift travelling under them) time to reach the landing.
+  landingBelow() {
+    const { player: p, tiles } = this.core
+    if (p[19] > -999) return true
+    const lookAhead = 0.2,
+      reach = 0.5 + p[27] * lookAhead,
+      steps = lookAhead / STEP
+    for (let i = 0; i < this.count * 12; i += 12) {
+      if (!tiles[i + 11] || tiles[i + 1] > p[1]) continue
+      if (
+        Math.abs(tiles[i] - p[0]) <= tiles[i + 3] + reach + Math.abs(tiles[i + 5]) * steps &&
+        Math.abs(tiles[i + 2] - p[2]) <= tiles[i + 4] + reach + Math.abs(tiles[i + 7]) * steps
+      )
+        return true
+    }
+    return false
   }
   support(cell: number) {
     if (cell <= 0) return

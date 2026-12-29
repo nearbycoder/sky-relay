@@ -47,3 +47,14 @@ export function checkWorkshops(g: Session, view: Viewport) {
   }
   return problems
 }
+
+// Query the actual rendered triangles independently of the physics buffer.
+export function turfHeight(view: Viewport, x: number, z: number) {
+  const mesh = view.stage.getObjectByName('Islands')
+  if (!mesh) throw Error('Missing island geometry')
+  mesh.updateWorldMatrix(true, false)
+  const ray = new T.Raycaster(new T.Vector3(x, 100, z), new T.Vector3(0, -1, 0))
+  const top = ray.intersectObject(mesh, false).find((hit) => (hit.face?.normal.y ?? 0) > 0.999)
+  if (!top) throw Error('No turf under the pilot')
+  return top.point.y
+}

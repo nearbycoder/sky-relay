@@ -1,5 +1,11 @@
 # Flight log
 
+## Platform fixes · 2026-12-29
+
+- Boots catch the edge of a landing more reliably. Lifts move with the player from the moment of contact, and a long drop toward a lower deck no longer triggers an early respawn.
+- Grass on the islands and exposed station rims supports walking and jumping. Low bridge joints and the step back onto a station work with starter equipment.
+- Round pads leave their corners open. The next Deep orbit platforms appear when the route unlocks.
+
 ## 0.1.0 · First flight · 2026-12-28
 
 [Play](https://nearbycoder.github.io/sky-relay/play/) · [Pilot guide](docs/controls.md) · [Roadmap](ROADMAP.md)

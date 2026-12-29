@@ -17,9 +17,8 @@ import {
   billboard,
   stamp,
 } from './art'
-import { base } from '../../worlds/topology'
 import { type Climate } from '../../worlds/climate'
-import type { Route } from '../../worlds/routes'
+import type { Island, IslandPlan } from '../../worlds/islands'
 
 // Irregular terraced basalt, grass, and flower silhouettes bake to a shared mesh.
 class Terrain {
@@ -66,26 +65,20 @@ export class Landscape {
   constructor(
     parent: T.Group,
     lib: Library,
-    r: Route,
+    readonly plan: IslandPlan,
     cl: Climate,
     detail: number,
-    seed: number,
     previous?: Landscape,
   ) {
-    const rng = random(1187 + seed)
+    const r = plan
+    const rng = random(1187 + r.seed)
     const batch = new Batch(lib),
       terrain = new Terrain()
     const rock = new T.Color(cl.rock),
       shade = new T.Color(cl.shade),
       lime = new T.Color(cl.turf),
       leaf = new T.Color(cl.leaf)
-    const coords = r.blocks.map((b) => b.at)
-    const north = Math.min(...coords.map((p) => p[2])),
-      south = Math.max(...coords.map((p) => p[2]))
-    const middle = (north + south) / 2
-    const avoid = (x: number, z: number, d: number) =>
-      coords.some((p) => Math.hypot(x - p[0], z - p[2]) < d + 9.2)
-    const far = r.blocks[r.finish].at[2]
+    const { middle, avoid, far } = r
     // Preserve the original island and flower seeding independently of
     // whether this renderer has already uploaded the waterfall texture.
     for (let i = 0; i < 72 * 5; i++) rng()
@@ -148,16 +141,8 @@ export class Landscape {
         }
       }
     }
-    const island = (
-      x: number,
-      y: number,
-      z: number,
-      radius: number,
-      height: number,
-      near = false,
-      trees = 4,
-    ) => {
-      const count = near ? 26 : 12
+    const island = ({ at: [x, y, z], radius, depth, height, near, trees }: Island) => {
+      const count = near ? 26 : 20
       const rings: Vec[][] = []
       const start = rng() * 3
       const profile = Array.from({ length: count }, (_, i) => [
@@ -167,16 +152,14 @@ export class Landscape {
       for (let l = 0; l < 6; l++) {
         const ring: Vec[] = []
         for (const [a, r] of profile) {
-          const d = r * ([0.87, 1.01, 1.0, 0.97, 0.88, 0.66][l] + rng() * (l === 0 ? 0 : 0.08))
-          const drop = [
-            0,
-            0.08,
-            0.36 + rng() * 0.45,
-            height * 0.3,
-            height * 0.85,
-            height * (1 + rng() * 0.32),
-          ][l]
-          ring.push([x + d * Math.cos(a), y - drop, z + d * Math.sin(a) * (near ? 0.747 : 1)])
+          // The flat turf ends at the collision ellipse. Irregular rock
+          // below the rim keeps each island's silhouette distinct.
+          const relief = r * ([0.87, 1.01, 1.0, 0.97, 0.88, 0.66][l] + rng() * (l === 0 ? 0 : 0.08))
+          const d = l === 1 ? radius : l === 2 ? Math.min(radius, relief) : relief
+          const drop = [0, 0, 0.36 + rng() * 0.45, height * 0.3, height * 0.85, height * (1 + rng() * 0.32)][
+            l
+          ]
+          ring.push([x + d * Math.cos(a), y - drop, z + d * Math.sin(a) * (depth / radius)])
         }
         rings.push(ring)
       }
@@ -238,7 +221,7 @@ export class Landscape {
           d = (0.45 + rng() * 0.37) * radius
         const h = near ? 1.6 + rng() * 3.6 : 2 + rng() * 4.73
         const tx = x + Math.cos(a) * d,
-          tz = z + Math.sin(a) * d * (near ? 0.747 : 1)
+          tz = z + Math.sin(a) * d * (depth / radius)
         if (near && Math.abs(tx - x) < 5.45) continue
         if (r.sector === 4 || r.sector === 7) {
           batch.put(
@@ -266,14 +249,13 @@ export class Landscape {
           const a = rng() * TAU,
             d = (0.43 + rng() * 0.43) * radius
           const fx = x + d * Math.cos(a),
-            fz = z + d * Math.sin(a) * (near ? 0.747 : 1)
+            fz = z + d * Math.sin(a) * (depth / radius)
           if (Math.abs(fx - x) > 5.33) blossom(fx, y - 0.022, fz, a)
         }
     }
     // Start and destination islands frame the traversable airspace.
-    island(0, -0.26, 1.14, 9.41, 24, true, 13)
-    const [ex, ey, ez] = r.blocks[r.finish].at
-    island(ex, ey - 0.46, ez - 1.1, 7.5, 26, true, 7)
+    island(r.start)
+    island(r.finish)
     for (let j = 0; j < 2; j++) {
       const d = j === 0 ? -1 : 1
       for (let i = 0; i < 34 * detail; i++) {
@@ -325,8 +307,7 @@ export class Landscape {
       batch.put(pebble, x + size * 0.192, y + 1.445 * h, z, 0.24, 0.22, 0.24, 0xff6931, 0, 0, 0, false, false)
     }
     if (r.id === 0) {
-      island(-21.8, -1.6, -18.1, 8.6, 29, false, 7)
-      island(22.5, -1.9, -25, 10.7, 24, false, 6)
+      for (const outpost of r.outposts) island(outpost)
       turbine(-21.3, -1.64, -15.75, 12, 13.6)
       factory(-24.3, -1.7, -19.1, 6.5, 7.5)
       factory(23.5, -2.3, -27.4, 9, 10.7)
@@ -339,9 +320,6 @@ export class Landscape {
       batch.put(pebble, 19.4, 2.53, -18.5, 1.14, 5.56, 1.57, shade)
       batch.put(pebble, 14.44, 6.87, -18.7, 1.17, 0.88, 1.46, lime)
       falls(16.48, 7.41, -17.4, 4.84, 0.13)
-    }
-    if (r.id === 0) {
-      island(10.6, -6.4, far - 26.3, 13.4, 32, false, 13)
       batch.put('gate', -9.3, 10.97, far - 37.4, 23, 23, 23, 0xffffff, 0.21, 0, 0, true, false)
       for (let j = 0; j < 2; j++) {
         const d = j ? 1 : -1
@@ -349,16 +327,13 @@ export class Landscape {
         batch.beam([d * 10 + 5.76, 1.2, far - 23], [d * 18.3, -1.7, far - 16.1], 0.74, 0xd3e2e2)
       }
     }
-    for (let i = 0; i < 14 + Math.floor(detail * 7); i++) {
-      const a = (TAU * i) / 21 + 0.16,
-        d = 39 + rng() * 54
-      const x = Math.cos(a) * d,
-        z = middle + Math.sin(a) * d
-      if (Math.abs(x) < 16 && z < 4) continue
-      const y = -2.9 + rng() * 14.3
-      const radius = 4.2 + 9 * rng()
-      if (avoid(x, z, radius)) continue
-      island(x, y, z, radius, 34, false, r.sector >= 3 ? 0 : Math.floor(8 * rng()))
+    for (const region of r.distant) {
+      const {
+        at: [x, y, z],
+        radius,
+        index: i,
+      } = region
+      island(region)
       if (i % 4 === 0 && r.sector === 0) turbine(x, y, z, 11, 12)
       else if (i % 3 === 0 && [0, 1, 3, 5, 6].includes(r.sector)) factory(x, y, z, 8, 10)
       if (i % 4 === 1 && r.sector < 4) falls(x, y, z + radius, 2.7, 0)
@@ -397,12 +372,13 @@ export class Landscape {
         }
       }
     this.ground = terrain.bake(parent, lib, previous?.ground)
+    this.ground.name = 'Islands'
     this.buffers = previous?.buffers ?? []
     batch.bake(parent, this.buffers)
     // WaterMesh owns a reflector, a render target and a node graph. Retain
     // all three when the world origin moves. A fresh renderer quality or
     // a fast travel still takes the full load path.
-    const wet = r.sector < 4
+    const wet = r.waterline !== undefined
     if (previous?.lake) {
       this.lake = previous.lake
       this.lagoon = previous.lagoon
@@ -440,7 +416,7 @@ export class Landscape {
     }
     if (this.lake) {
       this.lake.visible = wet
-      this.lake.position.set(0, -3.14 - (r.id < 80 ? base(r.id) : 0), middle)
+      this.lake.position.set(0, r.waterline ?? 0, middle)
       parent.add(this.lake)
     }
     const fireflies = new T.BufferGeometry()

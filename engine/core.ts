@@ -92,7 +92,7 @@ export class Core {
     const source =
       bytes ??
       (await (async () => {
-        const r = await fetch(import.meta.env.BASE_URL + 'relay.wasm')
+        const r = await fetch(import.meta.env.BASE_URL + 'relay.wasm?v=' + import.meta.env.RELAY_ENGINE)
         if (!r.ok) throw Error('Could not load the game engine')
         return r.arrayBuffer()
       })())

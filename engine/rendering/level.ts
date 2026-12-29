@@ -1,6 +1,6 @@
 import { Equipment } from './equipment'
 import type { Span } from '../../worlds/stream'
-import { pickupPosition, type Route } from '../../worlds/routes'
+import { pickupPosition, roundPad, type Route } from '../../worlds/routes'
 import * as T from 'three'
 import type { Session } from '../../game/session'
 import {
@@ -83,7 +83,7 @@ export class Course {
       const [w, d] = b.size,
         floor = b.kind === 'start' || b.kind === 'finish'
       const h = b.kind === 'wall' ? 29 : Math.min(5, 0.67 * Math.max(w, d))
-      const pad = b.kind === 'boost' || b.kind === 'secret' || b.kind === 'field'
+      const pad = roundPad(b.kind)
       if (pad) {
         lib.model(group, 'pad', [0, 0, 0], [w, 3.7, d])
       } else {
