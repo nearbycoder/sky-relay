@@ -29,9 +29,10 @@ export const pages: Record<string, [string, string]> = {
   ],
   privacy: [
     'Your saves',
-    `<p>Sky Relay runs without an account or analytics. Saves and preferences live in this browser. Clearing site storage removes them. Export a file from Saves to keep a separate copy.</p>
+    `<p>The game runs without an account or analytics. Saves and preferences live in this browser. Clearing site storage removes them. Export a file from Saves to keep a separate copy.</p>
  <h3>Optional cloud folder</h3><p>In supporting browsers you can link a fresh file in a synchronized folder. The game updates that file during this session. Import it on a second device to continue. Your chosen storage provider handles syncing.</p>
- <h3>Online services</h3><p>GitHub Pages serves the site. Loading the public board contacts the GitHub API. Only a score you choose to submit becomes a public issue. See <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub’s privacy statement</a>.</p>`,
+ <h3>Online services</h3><p>GitHub Pages serves the site. Loading the public board contacts the GitHub API. Only a score you choose to submit becomes a public issue. See <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub’s privacy statement</a>.</p>
+ <h3>This website</h3><p>This website counts visitors, page views and clicks on Play. The counter stores nothing in your browser. It keeps the page, the site you came from, your country and your kind of browser and device. The server turns your IP address and full browser name into a code that changes every day, and keeps neither of them.</p>`,
   ],
   help: [
     'Pilot controls',
