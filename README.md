@@ -55,7 +55,7 @@ Visit [the site](http://127.0.0.1:5198/) or [start the game](http://127.0.0.1:51
 | Generate models and material maps                      | `npm run models` and `npm run materials`       |
 | Build the static release at a domain root              | `npm run build`                                |
 
-The native build uses Blood 0.0.23 and Bloodshot v0.1.1. See [asset generation](docs/assets.md) for their exact revisions, linker, platform and media requirements. The [verification guide](docs/verification.md) covers automation, rendering benchmarks, browser smoke tests and Pages deployment.
+The engine uses Blood 0.0.28. Bloodshot v0.1.1 keeps its own compiler for models and film. See [asset generation](docs/assets.md) for their exact revisions, linker, platform and media requirements. The [verification guide](docs/verification.md) covers automation, rendering benchmarks, browser smoke tests and Pages deployment.
 
 ## How the project fits together
 

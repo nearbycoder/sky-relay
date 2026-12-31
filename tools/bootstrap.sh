@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -eu
 cd "$(dirname "$0")/.."
+bash tools/install-blood.sh
+if [[ ${1:-} == --engine-only ]]; then exit 0; fi
 dir=.tooling/bloodshot
 rev=ff7732d4d40683674059ffa9d87e336167136947
 if [ ! -e "$dir/.git" ]; then

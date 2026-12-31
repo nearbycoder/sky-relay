@@ -6,21 +6,24 @@ Everything needed to play ships under [public](../public). Use the native pipeli
 
 ## Pinned tools
 
-| Tool                                                                                              | Revision                                           | Role                                              |
-| ------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------- |
-| [Blood](https://github.com/anomalyco/blood/tree/f3fc22cb0beab5bef698feaf274a7d472deb61af)         | 0.0.23, `f3fc22cb0beab5bef698feaf274a7d472deb61af` | Native tests, WebAssembly and the Bloodshot scene |
-| [Bloodshot](https://github.com/anomalyco/bloodshot/tree/ff7732d4d40683674059ffa9d87e336167136947) | v0.1.1, `ff7732d4d40683674059ffa9d87e336167136947` | GLB export, path-traced portraits and film        |
-| LLVM LLD                                                                                          | Release build used 22                              | `wasm-ld` links the simulation                    |
-| Node.js                                                                                           | 24 or newer                                        | TypeScript, glTF packing, PNG output and capture  |
+| Tool                                                                                              | Revision                                           | Role                                             |
+| ------------------------------------------------------------------------------------------------- | -------------------------------------------------- | ------------------------------------------------ |
+| [Blood](https://github.com/anomalyco/blood/releases/tag/v0.0.28)                                  | 0.0.28                                             | Native tests and WebAssembly                     |
+| [Blood](https://github.com/anomalyco/blood/tree/f3fc22cb0beab5bef698feaf274a7d472deb61af)         | 0.0.23, `f3fc22cb0beab5bef698feaf274a7d472deb61af` | Bloodshot scene compiler only                    |
+| [Bloodshot](https://github.com/anomalyco/bloodshot/tree/ff7732d4d40683674059ffa9d87e336167136947) | v0.1.1, `ff7732d4d40683674059ffa9d87e336167136947` | GLB export, path-traced portraits and film       |
+| LLVM LLD                                                                                          | Rebuilt with Clang and LLD 21.1.8                  | `wasm-ld` links the simulation                   |
+| Node.js                                                                                           | 24 or newer                                        | TypeScript, glTF packing, PNG output and capture |
 
-Run `npm run bootstrap`. [bootstrap.sh](../tools/bootstrap.sh) checks out Bloodshot in `.tooling/bloodshot`, checks its exact commit and asks its setup script for the matching compiler. The upstream installer verifies the archives. Git, Bash, curl, tar and rsync are needed. Supported compiler bundles include macOS arm64, Linux x86-64 and Linux arm64. Follow the [pinned native setup guide](https://github.com/anomalyco/bloodshot/blob/ff7732d4d40683674059ffa9d87e336167136947/docs/setup.md) for platform-specific graphics and media dependencies. Native scene generation for this release was performed on Apple silicon.
+Run `npm run bootstrap -- --engine-only` for the simulation. The [installer](../tools/install-blood.sh) verifies the Blood archive by SHA-256 and extracts it under `.tooling`. Install Clang 16 or newer for native builds.
+
+For art and film, run `npm run bootstrap`. [bootstrap.sh](../tools/bootstrap.sh) also checks out Bloodshot in `.tooling/bloodshot`, checks its exact commit and asks its setup script for the matching compiler. The upstream installer verifies the archives. Git, Bash, curl, tar and rsync are needed. Supported compiler bundles include macOS arm64, Linux x86-64 and Linux arm64. Follow the [pinned native setup guide](https://github.com/anomalyco/bloodshot/blob/ff7732d4d40683674059ffa9d87e336167136947/docs/setup.md) for platform-specific graphics and media dependencies. Native scene generation for this release was performed on Apple silicon.
 
 Install LLD separately for the browser module. The [build script](../tools/core.sh) looks on PATH and in common Homebrew locations. Set `BLOOD_WASM_LD` to an absolute path to select a different installation. `BLOOD_BIN` overrides the compiler for core commands. Model generation uses the pinned copy.
 
 ## Simulation and surfaces
 
 ```sh
-npm run bootstrap
+npm run bootstrap -- --engine-only
 npm run test:blood
 npm run wasm
 npm run materials

@@ -29,9 +29,9 @@ jobs:
       - name: Install linker and tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y lld rsync
+          sudo apt-get install -y clang lld
           npm ci
-      - run: npm run bootstrap
+      - run: npm run bootstrap -- --engine-only
       - run: npm run test:blood
       - run: npm run wasm
       - name: Exercise the freshly built module

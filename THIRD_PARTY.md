@@ -8,7 +8,7 @@ The release includes the following notices under `public/licenses/`. The web bui
 
 | Work                                                                                              | Use                                                        | Notice                                               |
 | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------- |
-| [Blood](https://github.com/anomalyco/blood/tree/f3fc22cb0beab5bef698feaf274a7d472deb61af)         | Compiler and runtime support for the WebAssembly library   | [MIT, Anomaly](public/licenses/blood.txt)            |
+| [Blood](https://github.com/anomalyco/blood/releases/tag/v0.0.28)                                  | Compiler and runtime support for the WebAssembly library   | [MIT, Anomaly](public/licenses/blood.txt)            |
 | [Bloodshot](https://github.com/anomalyco/bloodshot/tree/ff7732d4d40683674059ffa9d87e336167136947) | Model generation, character portraits and the opening film | [MIT, Anomaly](public/licenses/bloodshot.txt)        |
 | [Three.js](https://threejs.org/)                                                                  | GPU backends, scene graph, glTF loading and shader nodes   | [MIT, three.js authors](public/licenses/three.txt)   |
 | [Lucide](https://lucide.dev/)                                                                     | Interface icons, including icons derived from Feather      | [ISC and MIT](public/licenses/lucide.txt)            |
